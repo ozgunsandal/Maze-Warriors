@@ -87,3 +87,5 @@ npm run sim -- hard 40   # CPU'ya karşı CPU headless simülasyon (AI ayarı i�
 | `src/ui.js`, `src/input.js` | Arayüz, klavye ve dokunmatik giriş |
 | `src/gamepad.js` | Gamepad sorgulama, oyuncu ataması, menü gezinme, titreşim |
 | `src/i18n.js` | 7 dil çevirileri, dil seçimi ve kaydı, DOM'a uygulama |
+| `src/quiet.js` | Three.js konsol çıktısını susturur (hatalar yalnızca geliştirme modunda) |
+| `index.html` | Satır içi yükleme ekranı (logo + ilerleme çubuğu), menü ve HUD iskeleti |

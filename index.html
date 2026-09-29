@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="booting">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -10,8 +10,94 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Latin: Black Ops One + Rajdhani · Kiril: Russo One + Roboto Condensed · Arapça: Lalezar + Cairo -->
     <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@500;600;700&family=Russo+One&family=Roboto+Condensed:wght@500;600;700&family=Lalezar&family=Cairo:wght@500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Yükleme ekranı: JS ve CSS gelmeden önce yalnızca logo + ilerleme çubuğu görünür -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #16150f; overflow: hidden; }
+      html.booting body > *:not(#boot) { visibility: hidden !important; }
+      #boot {
+        position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 28px; background:
+          radial-gradient(ellipse at center, #24221a 0%, #16150f 70%);
+        transition: opacity 0.45s ease;
+      }
+      #boot.out { opacity: 0; pointer-events: none; }
+      #boot .boot-logo {
+        display: flex; flex-direction: column; align-items: center; line-height: 0.88;
+        font-family: 'Black Ops One', Impact, 'Arial Black', sans-serif;
+        opacity: 0; transform: translateY(6px); transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+      #boot .boot-logo.ready { opacity: 1; transform: none; }
+      #boot .boot-maze {
+        font-size: clamp(48px, 13vw, 84px); letter-spacing: 6px; color: transparent;
+        background: linear-gradient(180deg, #e8dfc0 0%, #b3a57a 48%, #6f6547 52%, #a89a6e 100%);
+        -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 0 rgba(0,0,0,.6));
+      }
+      #boot .boot-warriors {
+        font-size: clamp(28px, 7.5vw, 48px); letter-spacing: 5px; color: #e8672c; margin-top: 4px;
+        text-shadow: 0 3px 0 #5a2410, 0 0 24px rgba(232,103,44,.35);
+      }
+      #boot .boot-bar {
+        position: relative; width: min(320px, 72vw); height: 12px; background: rgba(0,0,0,.5);
+        box-shadow: inset 0 0 0 1px rgba(201,185,138,.35); overflow: hidden;
+      }
+      #boot .boot-fill {
+        position: absolute; inset: 2px; transform-origin: left center; transform: scaleX(0);
+        background: repeating-linear-gradient(-45deg, #e0b12c 0 8px, #b98a16 8px 16px);
+        animation: boot-march 0.6s linear infinite;
+        background-size: 22.6px 22.6px;
+      }
+      @keyframes boot-march { to { background-position: 22.6px 0; } }
+    </style>
+    <script>
+      // İlerleme: JS/CSS gelene kadar zamana bağlı yavaşça ilerler; main.js gerçek aşamaları bildirir.
+      (function () {
+        var shown = 0, target = 0.08, done = false, t0 = performance.now();
+        function frame() {
+          var fill = document.querySelector('#boot .boot-fill');
+          if (fill) {
+            var creep = Math.min(0.45, (performance.now() - t0) / 5000); // modül beklerken sahte ilerleme
+            var goal = done ? 1 : Math.max(target, creep);
+            shown += (goal - shown) * (done ? 0.25 : 0.08);
+            fill.style.transform = 'scaleX(' + shown.toFixed(4) + ')';
+          }
+          if (!(done && shown > 0.995)) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+        window.__boot = {
+          set: function (v) { target = Math.max(target, v); },
+          finish: function () {
+            if (done) return;
+            done = true;
+            setTimeout(function () {
+              var boot = document.getElementById('boot');
+              document.documentElement.classList.remove('booting');
+              if (boot) {
+                boot.classList.add('out');
+                setTimeout(function () { boot.remove(); }, 500);
+              }
+            }, 280);
+          },
+        };
+        // logo yazı tipi yüklenince göster (yedek yazı tipinden kaymayı önler)
+        function showLogo() {
+          var l = document.querySelector('#boot .boot-logo');
+          if (l) l.classList.add('ready');
+        }
+        if (document.fonts && document.fonts.load) {
+          Promise.race([
+            document.fonts.load('48px "Black Ops One"'),
+            new Promise(function (r) { setTimeout(r, 1200); }),
+          ]).then(showLogo, showLogo);
+        } else setTimeout(showLogo, 0);
+      })();
+    </script>
   </head>
   <body>
+    <div id="boot" aria-hidden="true">
+      <div class="boot-logo"><span class="boot-maze">MAZE</span><span class="boot-warriors">WARRIORS</span></div>
+      <div class="boot-bar"><div class="boot-fill"></div></div>
+    </div>
     <div id="app"></div>
 
     <!-- Ana menü -->

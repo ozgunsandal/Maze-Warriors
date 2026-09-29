@@ -1,4 +1,5 @@
 // Giriş noktası: sahne, arayüz ve oyun döngüsünü bağlar.
+import './quiet.js';
 import './style.css';
 import { IS_TOUCH } from './config.js';
 import { Stage } from './stage.js';
@@ -8,6 +9,10 @@ import { Game } from './game.js';
 import { audio } from './audio.js';
 import { initLang, setLang, onLangChange, t } from './i18n.js';
 
+// yükleme ekranı: modüller ve CSS yüklendi
+const boot = window.__boot || { set() {}, finish() {} };
+boot.set(0.55);
+
 if (IS_TOUCH) document.body.classList.add('touch');
 initLang();
 
@@ -15,6 +20,15 @@ const stage = new Stage(document.getElementById('app'));
 const ui = new UI();
 const input = new Input();
 const game = new Game(stage, ui, input);
+boot.set(0.7);
+
+// yazı tipleri (en fazla 3 sn beklenir) + ilk kare çizilince yükleme ekranı kapanır
+let fontsReady = false;
+Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 3000))]).then(() => {
+  fontsReady = true;
+  boot.set(0.9);
+});
+let booted = false;
 
 const settings = { mode: 'cpu', difficulty: 'medium', view: '3d' };
 try {
@@ -217,9 +231,13 @@ function frame(now) {
   input.capture = game.mode !== 'demo' && !game.paused && game.state !== 'matchOver';
   input.gamepads.poll(Math.min(dt, 0.1));
   game.update(dt);
+  if (!booted && fontsReady) {
+    booted = true;
+    boot.finish();
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// hata ayıklama için
-window.__mw = { game, stage };
+// hata ayıklama için (yalnızca geliştirme modunda)
+if (import.meta.env.DEV) window.__mw = { game, stage };
