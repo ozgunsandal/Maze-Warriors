@@ -83,6 +83,7 @@ const STR = {
     'end.defeat': 'DEFEAT',
     'end.winner': '{name} claims victory',
     'end.again': 'FIGHT AGAIN',
+    'moreGames': 'More Games',
   },
 
   tr: {
@@ -150,6 +151,7 @@ const STR = {
     'end.defeat': 'YENİLGİ',
     'end.winner': '{name} zaferi aldı',
     'end.again': 'TEKRAR SAVAŞ',
+    'moreGames': 'Daha Fazla Oyun',
   },
 
   ru: {
@@ -217,6 +219,7 @@ const STR = {
     'end.defeat': 'ПОРАЖЕНИЕ',
     'end.winner': '{name} одерживает победу',
     'end.again': 'ЕЩЁ БОЙ',
+    'moreGames': 'Больше игр',
   },
 
   ar: {
@@ -284,6 +287,7 @@ const STR = {
     'end.defeat': 'هزيمة',
     'end.winner': '{name} يحقق النصر',
     'end.again': 'قاتل مجددًا',
+    'moreGames': 'المزيد من الألعاب',
   },
 
   pt: {
@@ -351,6 +355,7 @@ const STR = {
     'end.defeat': 'DERROTA',
     'end.winner': '{name} conquista a vitória',
     'end.again': 'LUTAR DE NOVO',
+    'moreGames': 'Mais jogos',
   },
 
   de: {
@@ -418,6 +423,7 @@ const STR = {
     'end.defeat': 'NIEDERLAGE',
     'end.winner': '{name} erringt den Sieg',
     'end.again': 'NOCHMAL KÄMPFEN',
+    'moreGames': 'Mehr Spiele',
   },
 
   fr: {
@@ -485,6 +491,7 @@ const STR = {
     'end.defeat': 'DÉFAITE',
     'end.winner': '{name} remporte la victoire',
     'end.again': 'REJOUER',
+    'moreGames': 'Plus de jeux',
   },
 };
 

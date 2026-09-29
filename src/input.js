@@ -19,7 +19,7 @@ export class Input {
     this.pressed = new Set(); // bu karede basılanlar
     this.onKey = null;
     window.addEventListener('keydown', (e) => {
-      if (BLOCK.has(e.code) && (this.capture || !(e.target instanceof HTMLButtonElement))) e.preventDefault();
+      if (BLOCK.has(e.code) && (this.capture || !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement))) e.preventDefault();
       if (!e.repeat) this.pressed.add(e.code);
       this.down.add(e.code);
       this.onKey?.(e);

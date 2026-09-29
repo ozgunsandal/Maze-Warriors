@@ -107,6 +107,14 @@ function toggleView() {
 
 document.getElementById('start-btn').addEventListener('click', startMatch);
 
+// ---------- More Games ----------
+document.querySelectorAll('a.more-games, #more-games-hud').forEach((a) =>
+  a.addEventListener('click', () => {
+    audio.play('click');
+    a.blur();
+  }),
+);
+
 // ---------- dil ----------
 ui.buildLangMenu((code) => {
   setLang(code);

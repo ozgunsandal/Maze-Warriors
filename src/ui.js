@@ -124,7 +124,7 @@ export class UI {
   }
 
   navigables(screen) {
-    return [...screen.querySelectorAll('button')].filter((b) => !b.disabled && b.offsetParent !== null);
+    return [...screen.querySelectorAll('button, a[href]')].filter((b) => !b.disabled && b.offsetParent !== null);
   }
 
   setPadFocus(el) {
