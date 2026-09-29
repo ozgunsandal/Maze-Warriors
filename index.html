@@ -25,9 +25,14 @@
       #boot .boot-logo {
         display: flex; flex-direction: column; align-items: center; line-height: 0.88;
         font-family: 'Black Ops One', Impact, 'Arial Black', sans-serif;
-        opacity: 0; transform: translateY(6px); transition: opacity 0.35s ease, transform 0.35s ease;
+        opacity: 0; transform: scale(0.96); transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
       }
       #boot .boot-logo.ready { opacity: 1; transform: none; }
+      /* menüdeki gibi üstte uyarı şeridi */
+      #boot .boot-stripe {
+        width: min(320px, 72vw); height: 6px; margin-bottom: -10px;
+        background: repeating-linear-gradient(-45deg, #e0b12c 0 10px, #15140f 10px 20px); opacity: 0.85;
+      }
       #boot .boot-maze {
         font-size: clamp(48px, 13vw, 84px); letter-spacing: 6px; color: transparent;
         background: linear-gradient(180deg, #e8dfc0 0%, #b3a57a 48%, #6f6547 52%, #a89a6e 100%);
@@ -53,6 +58,7 @@
       // İlerleme: JS/CSS gelene kadar zamana bağlı yavaşça ilerler; main.js gerçek aşamaları bildirir.
       (function () {
         var shown = 0, target = 0.08, done = false, t0 = performance.now();
+        var MIN_SHOW = 1100; // logo görülebilsin diye yükleme ekranı en az bu kadar kalır (ms)
         function frame() {
           var fill = document.querySelector('#boot .boot-fill');
           if (fill) {
@@ -69,6 +75,7 @@
           finish: function () {
             if (done) return;
             done = true;
+            var wait = Math.max(280, MIN_SHOW - (performance.now() - t0));
             setTimeout(function () {
               var boot = document.getElementById('boot');
               document.documentElement.classList.remove('booting');
@@ -76,18 +83,21 @@
                 boot.classList.add('out');
                 setTimeout(function () { boot.remove(); }, 500);
               }
-            }, 280);
+            }, wait);
           },
         };
-        // logo yazı tipi yüklenince göster (yedek yazı tipinden kaymayı önler)
+        // logo, yazı tipi gelince (en geç 350 ms sonra) belirir: çoğu zaman yedek yazı tipi hiç görünmez
+        // Betik <head> içinde çalışır: yazı tipi önbellekteyse söz, logo elementi
+        // oluşmadan çözülebilir. Bu yüzden element hazır olana kadar bekle.
         function showLogo() {
           var l = document.querySelector('#boot .boot-logo');
           if (l) l.classList.add('ready');
+          else document.addEventListener('DOMContentLoaded', showLogo, { once: true });
         }
         if (document.fonts && document.fonts.load) {
           Promise.race([
             document.fonts.load('48px "Black Ops One"'),
-            new Promise(function (r) { setTimeout(r, 1200); }),
+            new Promise(function (r) { setTimeout(r, 350); }),
           ]).then(showLogo, showLogo);
         } else setTimeout(showLogo, 0);
       })();
@@ -95,6 +105,7 @@
   </head>
   <body>
     <div id="boot" aria-hidden="true">
+      <div class="boot-stripe"></div>
       <div class="boot-logo"><span class="boot-maze">MAZE</span><span class="boot-warriors">WARRIORS</span></div>
       <div class="boot-bar"><div class="boot-fill"></div></div>
     </div>
