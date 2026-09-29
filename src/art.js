@@ -204,19 +204,19 @@ export function camoTex(colors) {
         for (let k = 0; k < 4; k++) blotch(g, w, h, x + rand(-12, 12), y + rand(-8, 8), rand(6, 13), colors[layer]);
       }
     }
-    speckle(g, w, h, 900, 20, 120, 0.25);
+    speckle(g, w, h, 900, 20, 120, 0.14);
     // kir
-    g.fillStyle = 'rgba(40,30,20,0.12)';
+    g.fillStyle = 'rgba(40,30,20,0.08)';
     g.fillRect(0, h * 0.7, w, h * 0.3);
   });
 }
 
 export function trackTex() {
   return (cache.track ||= canvasTex(128, 32, (g, w, h) => {
-    g.fillStyle = '#23231f';
+    g.fillStyle = '#34342f';
     g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 8) {
-      g.fillStyle = '#4a4a42';
+      g.fillStyle = '#6a6a60';
       g.fillRect(x, 2, 5, h - 4);
       g.fillStyle = '#181815';
       g.fillRect(x + 5, 0, 1, h);

@@ -6,8 +6,8 @@ import { resolveCircle } from './physics.js';
 import { mat, camoTex, trackTex } from './art.js';
 
 const CAMO = [
-  ['#b9773f', '#8c4f28', '#d9a466', '#4a2e1c'], // Oyuncu 1: çöl kızılı
-  ['#5f6b33', '#3e4623', '#838a4c', '#2a2f1a'], // Oyuncu 2: zeytin yeşili
+  ['#dba26a', '#b57a46', '#f0cd98', '#80583a'], // Oyuncu 1: çöl kızılı
+  ['#95a35a', '#6f7d42', '#b8c07c', '#525c33'], // Oyuncu 2: zeytin yeşili
 ];
 
 export const wrapAngle = (a) => {
@@ -45,12 +45,12 @@ export class Tank {
 
   buildModel() {
     const team = new THREE.Color(this.color);
-    const camo = mat(0xffffff, { map: camoTex(CAMO[this.index % 2]), rough: 0.72, metal: 0.35 });
-    const steel = mat(0x2f302c, { rough: 0.45, metal: 0.75 });
-    const dark = mat(0x1d1d1a, { rough: 0.8, metal: 0.4 });
-    const trackMat = mat(0xffffff, { map: trackTex(), rough: 0.9, metal: 0.3 });
+    const camo = mat(0xffffff, { map: camoTex(CAMO[this.index % 2]), rough: 0.7, metal: 0.08 });
+    const steel = mat(0x5a5b55, { rough: 0.5, metal: 0.35 });
+    const dark = mat(0x33332f, { rough: 0.8, metal: 0.2 });
+    const trackMat = mat(0xffffff, { map: trackTex(), rough: 0.9, metal: 0.1 });
     const teamMat = mat(team, { rough: 0.5, metal: 0.2, emissive: team.clone().multiplyScalar(0.6) });
-    this.barrelMat = mat(0x34352f, { rough: 0.4, metal: 0.8, emissive: 0x000000 });
+    this.barrelMat = mat(0x55564f, { rough: 0.45, metal: 0.4, emissive: 0x000000 });
 
     const root = new THREE.Group();
     const pivot = new THREE.Group();
