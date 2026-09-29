@@ -13,6 +13,7 @@ export const POWER_TYPES = {
 
 const TYPES = Object.keys(POWER_TYPES);
 const DROP_TIME = 0.55;
+const TRAIL_FADE = 0.35;
 let shared = null;
 
 function getShared() {
@@ -40,6 +41,7 @@ export class PowerUp {
     this.age = 0;
     this.scene = scene;
     this.landed = false;
+    this.trailFade = 0;
     const s = getShared();
     const def = POWER_TYPES[type];
     const glow = new THREE.Color(def.glow[0], def.glow[1], def.glow[2]).multiplyScalar(1.6);
@@ -114,8 +116,18 @@ export class PowerUp {
     const pulse = 0.5 + 0.5 * Math.sin(time * 6);
     this.ringMesh.scale.setScalar(1 + pulse * 0.15);
     this.ringMesh.material.opacity = 0.5 + pulse * 0.4;
-    this.beam.material.opacity = 0.2 + pulse * 0.15;
-    this.beam.scale.y = k;
+    // ışık huzmesi yalnızca düşüş izi: sandığın arkasından uzanır, yere inince hızla söner
+    if (!this.landed) {
+      this.beam.position.y = this.crate.position.y + 0.17;
+      this.beam.scale.y = 0.55;
+      this.beam.material.opacity = 0.35;
+    } else if (this.beam.visible) {
+      this.trailFade += dt;
+      const f = Math.max(0, 1 - this.trailFade / TRAIL_FADE);
+      this.beam.material.opacity = 0.35 * f;
+      this.beam.scale.y = 0.55 * f;
+      if (f <= 0) this.beam.visible = false;
+    }
     // kaybolmadan önce yanıp söner
     this.group.visible = this.life > 3 || Math.sin(time * 20) > -0.3;
   }
