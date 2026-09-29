@@ -1,14 +1,14 @@
 // İkmal sandıkları: gökten düşer, yerde işaret halkası ve ışık huzmesiyle belirir.
-// Türler: lazer, saçma, kalkan, seri ateş.
+// Türler: lazer, saçma, kalkan, seri ateş (etiketler i18n: pw.<tür>).
 import * as THREE from 'three';
 import { mat, crateTex } from './art.js';
 import { POWERUP } from './config.js';
 
 export const POWER_TYPES = {
-  laser: { label: 'Lazer', code: 'LZR', color: 0xff3b3b, glow: [3.4, 0.35, 0.35] },
-  shotgun: { label: 'Saçma', code: 'SCM', color: 0xff9a2e, glow: [3.4, 1.5, 0.25] },
-  shield: { label: 'Kalkan', code: 'KLK', color: 0x3fc4ff, glow: [0.5, 1.9, 3.2] },
-  rapid: { label: 'Seri Ateş', code: 'SRA', color: 0xffd23f, glow: [3.2, 2.5, 0.3] },
+  laser: { code: 'LZR', color: 0xff3b3b, glow: [3.4, 0.35, 0.35] },
+  shotgun: { code: 'SCM', color: 0xff9a2e, glow: [3.4, 1.5, 0.25] },
+  shield: { code: 'KLK', color: 0x3fc4ff, glow: [0.5, 1.9, 3.2] },
+  rapid: { code: 'SRA', color: 0xffd23f, glow: [3.2, 2.5, 0.3] },
 };
 
 const TYPES = Object.keys(POWER_TYPES);

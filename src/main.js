@@ -6,8 +6,10 @@ import { UI } from './ui.js';
 import { Input } from './input.js';
 import { Game } from './game.js';
 import { audio } from './audio.js';
+import { initLang, setLang, onLangChange, t } from './i18n.js';
 
 if (IS_TOUCH) document.body.classList.add('touch');
+initLang();
 
 const stage = new Stage(document.getElementById('app'));
 const ui = new UI();
@@ -90,6 +92,27 @@ function toggleView() {
 }
 
 document.getElementById('start-btn').addEventListener('click', startMatch);
+
+// ---------- dil ----------
+ui.buildLangMenu((code) => {
+  setLang(code);
+  audio.play('click');
+  ui.toggleLangMenu(false);
+});
+onLangChange(() => {
+  ui.syncLang();
+  game.relabel();
+  ui.setNames(game.tanks);
+});
+document.getElementById('lang-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  audio.unlock();
+  audio.play('click');
+  ui.toggleLangMenu();
+});
+document.addEventListener('click', (e) => {
+  if (ui.langMenuOpen && !e.target.closest('.lang-wrap')) ui.toggleLangMenu(false);
+});
 document.getElementById('pause-btn').addEventListener('click', () => setPaused(!game.paused));
 document.getElementById('cam-btn').addEventListener('click', (e) => {
   toggleView();
@@ -123,7 +146,9 @@ input.onKey = (e) => {
   audio.unlock();
   if (e.repeat) return;
   const inMenu = game.mode === 'demo';
-  if (e.code === 'Escape' || e.code === 'KeyP') {
+  if (e.code === 'Escape' && ui.langMenuOpen) {
+    ui.toggleLangMenu(false);
+  } else if (e.code === 'Escape' || e.code === 'KeyP') {
     if (!inMenu) setPaused(!game.paused);
   } else if (e.code === 'KeyC') {
     toggleView();
@@ -136,9 +161,9 @@ input.onKey = (e) => {
 let padCount = 0;
 input.gamepads.onChange = (pads) => {
   ui.setPadStatus(pads);
-  if (pads.length > padCount) ui.toast('Gamepad bağlandı', 'supply');
+  if (pads.length > padCount) ui.toast(t('toast.padOn'), 'supply');
   else if (pads.length < padCount) {
-    ui.toast('Gamepad bağlantısı koptu', 'warn');
+    ui.toast(t('toast.padOff'), 'warn');
     if (game.mode !== 'demo' && game.state !== 'matchOver') setPaused(true);
   }
   padCount = pads.length;
@@ -158,7 +183,10 @@ input.gamepads.onAction = (action) => {
       }
       break;
     case 'back':
-      if (game.paused) {
+      if (ui.langMenuOpen) {
+        ui.toggleLangMenu(false);
+        input.gamepads.swallow();
+      } else if (game.paused) {
         setPaused(false);
         input.gamepads.swallow();
       }

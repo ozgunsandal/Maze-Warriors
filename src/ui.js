@@ -1,6 +1,7 @@
 // DOM tabanlı arayüz: menü, HUD, geri sayım, banner, bildirimler, duraklatma ve maç sonu.
 import { MATCH } from './config.js';
 import { POWER_TYPES } from './powerups.js';
+import { LANGS, getLang, t } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -37,8 +38,8 @@ export class UI {
     this.show(this.pause, false);
     this.hud.classList.remove('hidden');
     this.touch.classList.toggle('hidden', !document.body.classList.contains('touch'));
-    game.tanks.forEach((t, i) => {
-      $(`#card-${i} .name`).textContent = t.name;
+    game.tanks.forEach((tank, i) => {
+      $(`#card-${i} .name`).textContent = tank.name;
       const pips = $(`#card-${i} .pips`);
       pips.innerHTML = '';
       for (let k = 0; k < MATCH.winScore; k++) pips.appendChild(Object.assign(document.createElement('i'), { className: 'pip' }));
@@ -52,19 +53,19 @@ export class UI {
   }
 
   updateScores(tanks) {
-    tanks.forEach((t, i) => {
+    tanks.forEach((tank, i) => {
       const pips = document.querySelectorAll(`#card-${i} .pip`);
-      pips.forEach((p, k) => p.classList.toggle('won', k < t.score));
+      pips.forEach((p, k) => p.classList.toggle('won', k < tank.score));
     });
   }
 
   updateStatus(tanks) {
-    tanks.forEach((t, i) => {
+    tanks.forEach((tank, i) => {
       const parts = [];
       const hex = (type) => `#${POWER_TYPES[type].color.toString(16).padStart(6, '0')}`;
-      if (t.weapon) parts.push([POWER_TYPES[t.weapon].label, hex(t.weapon)]);
-      if (t.shield > 0) parts.push([`Kalkan ${Math.ceil(t.shield)}`, hex('shield')]);
-      if (t.rapid > 0) parts.push([`Seri ${Math.ceil(t.rapid)}`, hex('rapid')]);
+      if (tank.weapon) parts.push([t(`pw.${tank.weapon}`), hex(tank.weapon)]);
+      if (tank.shield > 0) parts.push([t('status.shield', { n: Math.ceil(tank.shield) }), hex('shield')]);
+      if (tank.rapid > 0) parts.push([t('status.rapid', { n: Math.ceil(tank.rapid) }), hex('rapid')]);
       const html = parts.map(([p, c]) => `<span style="--c:${c}">${p}</span>`).join('');
       if (html !== this.statusCache[i]) {
         this.statusCache[i] = html;
@@ -107,8 +108,8 @@ export class UI {
   showMatchEnd(champ, tanks, mode) {
     const you = mode === 'cpu';
     const defeat = you && champ.index !== 0;
-    let text = `${champ.name} zaferi aldı`;
-    if (you) text = defeat ? 'YENİLGİ' : 'ZAFER';
+    let text = t('end.winner', { name: champ.name });
+    if (you) text = defeat ? t('end.defeat') : t('end.victory');
     $('#winner-text').textContent = text;
     this.matchEnd.classList.toggle('defeat', defeat);
     $('#final-score').innerHTML = `<span class="s0">${tanks[0].score}</span> – <span class="s1">${tanks[1].score}</span>`;
@@ -179,17 +180,66 @@ export class UI {
   }
 
   setPadStatus(pads) {
+    this.lastPads = pads;
     const el = document.getElementById('pad-status');
     document.body.classList.toggle('has-pad', pads.length > 0);
     if (!el) return;
     if (!pads.length) {
-      el.textContent = 'Gamepad desteklenir — bağlayıp bir tuşa basın';
+      el.textContent = t('pad.none');
       el.classList.remove('on');
     } else {
       const names = pads.map((p) => p.id.replace(/\s*\(.*$/, '').slice(0, 40) || 'Gamepad');
-      el.textContent = `● ${pads.length} gamepad bağlı: ${names.join(', ')}`;
+      el.textContent = t('pad.connected', { n: pads.length, names: names.join(', ') });
       el.classList.add('on');
     }
+  }
+
+  // HUD'daki oyuncu isimlerini tazeler (dil değişince)
+  setNames(tanks) {
+    tanks.forEach((tank, i) => {
+      $(`#card-${i} .name`).textContent = tank.name;
+    });
+  }
+
+  // ---------- dil seçici ----------
+
+  buildLangMenu(onPick) {
+    const menu = $('#lang-menu');
+    menu.innerHTML = '';
+    for (const [code, info] of Object.entries(LANGS)) {
+      const b = document.createElement('button');
+      b.className = 'lang-opt';
+      b.dataset.lang = code;
+      b.lang = code;
+      b.dir = info.dir;
+      b.innerHTML = `<b>${code.toUpperCase()}</b><span>${info.name}</span>`;
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onPick(code);
+      });
+      menu.appendChild(b);
+    }
+    this.syncLang();
+  }
+
+  syncLang() {
+    const cur = getLang();
+    $('#lang-current').textContent = cur.toUpperCase();
+    document.querySelectorAll('.lang-opt').forEach((b) => b.classList.toggle('active', b.dataset.lang === cur));
+    if (this.lastPads) this.setPadStatus(this.lastPads);
+    else $('#pad-status').textContent = t('pad.none');
+  }
+
+  get langMenuOpen() {
+    return !$('#lang-menu').hidden;
+  }
+
+  toggleLangMenu(open = !this.langMenuOpen) {
+    const menu = $('#lang-menu');
+    menu.hidden = !open;
+    $('#lang-btn').setAttribute('aria-expanded', String(open));
+    if (open) this.setPadFocus(menu.querySelector('.lang-opt.active') || menu.querySelector('.lang-opt'));
+    else if (this.padFocus?.classList.contains('lang-opt')) this.setPadFocus($('#lang-btn'));
   }
 
   setCamLabel(mode) {

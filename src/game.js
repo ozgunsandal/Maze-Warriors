@@ -7,6 +7,7 @@ import { Tank } from './tank.js';
 import { CpuBrain } from './ai.js';
 import { PowerUp, POWER_TYPES } from './powerups.js';
 import { audio } from './audio.js';
+import { t } from './i18n.js';
 
 const STEP = 1 / 120;
 const vibrate = (p) => {
@@ -32,8 +33,8 @@ export class Game {
     this.pollenT = 0;
 
     this.tanks = [
-      new Tank(0, COLORS.p1, 'Oyuncu 1', this.scene),
-      new Tank(1, COLORS.p2, 'Oyuncu 2', this.scene),
+      new Tank(0, COLORS.p1, 'Player 1', this.scene),
+      new Tank(1, COLORS.p2, 'Player 2', this.scene),
     ];
     for (const t of this.tanks) t.root.visible = false;
 
@@ -83,20 +84,35 @@ export class Game {
     this.muted = mode === 'demo';
     for (const t of this.tanks) t.score = 0;
     if (mode === 'demo') {
-      this.tanks[0].name = 'CPU A';
-      this.tanks[1].name = 'CPU B';
       this.brains = [new CpuBrain(this.tanks[0], DIFFICULTIES.medium.ai), new CpuBrain(this.tanks[1], DIFFICULTIES.medium.ai)];
     } else if (mode === 'cpu') {
-      this.tanks[0].name = 'Sen';
-      this.tanks[1].name = 'CPU';
       this.brains = [null, new CpuBrain(this.tanks[1], this.cfg.ai)];
     } else {
-      this.tanks[0].name = 'Oyuncu 1';
-      this.tanks[1].name = 'Oyuncu 2';
       this.brains = [null, null];
     }
+    this.relabel();
     if (mode !== 'demo') this.ui.showHUD(this);
     this.nextRound(true);
+  }
+
+  // Tank isimlerini geçerli dile göre ayarlar (dil değişince de çağrılır)
+  relabel() {
+    const [a, b] = this.tanks;
+    if (this.mode === 'cpu') {
+      a.name = t('name.you');
+      b.name = t('name.cpu');
+    } else if (this.mode === 'demo') {
+      a.name = `${t('name.cpu')} A`;
+      b.name = `${t('name.cpu')} B`;
+    } else {
+      a.name = t('name.p1');
+      b.name = t('name.p2');
+    }
+  }
+
+  // CPU modunda insan oyuncu ("Sen/You"): ikinci şahıs cümleleri için
+  isYou(tank) {
+    return this.mode === 'cpu' && tank.index === 0;
   }
 
   sfx(name) {
@@ -233,7 +249,7 @@ export class Game {
     if (this.countT <= 0) {
       this.state = 'playing';
       if (this.mode !== 'demo') {
-        this.ui.bigText('ATEŞ!', 'go');
+        this.ui.bigText(t('go'), 'go');
         this.sfx('go');
       }
     }
@@ -335,7 +351,8 @@ export class Game {
     this.bannerT = MATCH.bannerTime;
     if (this.mode !== 'demo') {
       this.ui.updateScores(this.tanks);
-      this.ui.banner(winner ? `${winner.name} muharebeyi kazandı` : 'Karşılıklı imha', winner ? winner.color : null);
+      const winText = !winner ? t('banner.draw') : this.isYou(winner) ? t('banner.winYou') : t('banner.win', { name: winner.name });
+      this.ui.banner(winText, winner ? winner.color : null);
       this.sfx('round');
     }
   }
@@ -633,7 +650,10 @@ export class Game {
     }
     if (this.mode !== 'demo') {
       const self = killer === tank;
-      this.ui.toast(self ? `${tank.name} kendi sekmesiyle vuruldu` : `${killer.name} ▸ ${tank.name} imha edildi`, self ? 'warn' : 'kill');
+      let msg;
+      if (self) msg = this.isYou(tank) ? t('toast.selfYou') : t('toast.self', { name: tank.name });
+      else msg = this.isYou(tank) ? t('toast.killedYou', { killer: killer.name }) : t('toast.kill', { killer: killer.name, victim: tank.name });
+      this.ui.toast(msg, self ? 'warn' : 'kill');
     }
   }
 
@@ -690,7 +710,7 @@ export class Game {
     else if (type === 'rapid') tank.rapid = POWERUP.rapidTime;
     if (this.mode !== 'demo') {
       const d = POWER_TYPES[type];
-      this.ui.toast(`${tank.name} ▸ ${d.label} ikmali alındı`, 'supply', d.color);
+      this.ui.toast(t('toast.supply', { name: tank.name, item: t(`pw.${type}`) }), 'supply', d.color);
     }
   }
 }

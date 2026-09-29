@@ -12,6 +12,16 @@ Three.js ile yapılmış bir labirent tank düellosu. Bu dal (`battle-art`) aske
   - Kalkan: 6 saniye koruma.
   - Seri ateş: 6 saniye, basılı tutarak seri atış.
 
+## Diller
+
+Oyun İngilizce, Türkçe, Rusça, Arapça, Portekizce, Almanca ve Fransızca destekler.
+
+- Varsayılan dil her zaman İngilizcedir. Cihaz dili okunmaz.
+- Menünün sağ üstündeki dil butonundan seçilen dil `localStorage`'a (`mw.lang`) kaydedilir. Sonraki açılışlarda oyun o dille başlar.
+- Arapça sağdan sola (RTL) gösterilir. HUD, takım kartları ve mobil kontroller oyun alanına bağlı olduğu için yön değiştirmez.
+- Latin dışı alfabeler için yedek yazı tipleri kullanılır: Kiril için Russo One ve Roboto Condensed, Arapça için Lalezar ve Cairo.
+- Çeviriler [src/i18n.js](src/i18n.js) dosyasındadır. Yeni bir metin için tüm dillere aynı anahtar eklenir. `missingKeys()` eksik anahtarları listeler.
+
 ## Battle teması
 
 - **Harita:** Beton plakalı arena, kenarında uyarı şeridi. Duvarlar köşe direkleri olan jersey beton bariyerler, bir kısmının üstünde dikenli tel. Arena dışında yanan tank enkazları, variller, tanksavar kirpileri, kum torbaları, kuru ağaçlar ve kraterler.
@@ -76,3 +86,4 @@ npm run sim -- hard 40   # CPU'ya karşı CPU headless simülasyon (AI ayarı i�
 | `src/audio.js` | Web Audio ile üretilen battle efektleri ve savaş davulu müziği |
 | `src/ui.js`, `src/input.js` | Arayüz, klavye ve dokunmatik giriş |
 | `src/gamepad.js` | Gamepad sorgulama, oyuncu ataması, menü gezinme, titreşim |
+| `src/i18n.js` | 7 dil çevirileri, dil seçimi ve kaydı, DOM'a uygulama |
