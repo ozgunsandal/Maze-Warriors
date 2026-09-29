@@ -48,7 +48,8 @@ class AudioEngine {
     else this.stopMusic();
   }
 
-  tone({ type = 'sine', f0 = 440, f1 = f0, dur = 0.15, vol = 0.3, attack = 0.005, when = 0, bus }) {
+  // lp: isteğe bağlı alçak geçiren filtre frekansı (testere/kare dalgayı kalınlaştırır)
+  tone({ type = 'sine', f0 = 440, f1 = f0, dur = 0.15, vol = 0.3, attack = 0.005, when = 0, bus, lp }) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + when;
     const o = this.ctx.createOscillator();
@@ -59,7 +60,14 @@ class AudioEngine {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(bus || this.sfxBus);
+    if (lp) {
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = lp;
+      f.Q.value = 0.9;
+      o.connect(f).connect(g);
+    } else o.connect(g);
+    g.connect(bus || this.sfxBus);
     o.start(t);
     o.stop(t + dur + 0.05);
   }
@@ -131,10 +139,13 @@ class AudioEngine {
         this.tone({ type: 'square', f0: 1046, dur: 0.09, vol: 0.12 });
         this.noise({ dur: 0.05, vol: 0.06, f0: 3000, f1: 2000, type: 'bandpass', q: 1 });
         break;
-      case 'go': // saldırı sireni
-        this.tone({ type: 'sawtooth', f0: 220, f1: 330, dur: 0.6, vol: 0.18, attack: 0.03 });
-        this.tone({ type: 'sawtooth', f0: 277, f1: 415, dur: 0.6, vol: 0.14, attack: 0.03 });
-        this.tone({ type: 'sine', f0: 70, f1: 40, dur: 0.4, vol: 0.5 });
+      case 'go': // "ATEŞ!": ağır top vuruşu + kalın boru akoru
+        this.tone({ type: 'sine', f0: 130, f1: 30, dur: 0.9, vol: 1.0 }); // alt bas darbesi
+        this.tone({ type: 'triangle', f0: 80, f1: 38, dur: 0.7, vol: 0.6 }); // gövde
+        this.noise({ dur: 1.1, vol: 0.85, f0: 1400, f1: 50 }); // gümbürtü
+        this.noise({ dur: 0.07, vol: 0.45, f0: 5000, f1: 1500, type: 'highpass' }); // çatlama
+        for (const f of [73.42, 110, 146.83]) // Re2–La2–Re3 akor vuruşu
+          this.tone({ type: 'sawtooth', f0: f, dur: 0.55, vol: 0.16, attack: 0.012, lp: 900 });
         break;
       case 'win': // boru fanfarı
         [392, 523, 659, 523, 659, 784].forEach((f, i) =>
