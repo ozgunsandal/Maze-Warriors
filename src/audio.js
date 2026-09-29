@@ -7,6 +7,7 @@ class AudioEngine {
     this.musicOn = true;
     this.musicTimer = null;
     this.step = 0;
+    this.adMuted = false; // reklam sırasında ses tamamen kapalı
     try {
       this.sfxOn = localStorage.getItem('mw.sfx') !== '0';
       this.musicOn = localStorage.getItem('mw.music') !== '0';
@@ -33,7 +34,20 @@ class AudioEngine {
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       if (this.musicOn) this.startMusic();
     }
+    // reklam oynarken kullanıcı tıklaması sesi geri açmasın
+    if (this.adMuted) {
+      if (this.ctx.state === 'running') this.ctx.suspend();
+      return;
+    }
     if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+
+  // Reklam başlarken/bitince: ses bağlamını askıya al / devam ettir (müzik zamanlaması da durur)
+  setAdMute(on) {
+    this.adMuted = on;
+    if (!this.ctx) return;
+    if (on) this.ctx.suspend();
+    else this.ctx.resume();
   }
 
   setSfx(on) {

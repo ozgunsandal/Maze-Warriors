@@ -7,7 +7,12 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "sim": "node --no-warnings tools/ai-sim.mjs"
+    "sim": "node --no-warnings tools/ai-sim.mjs",
+    "dev:gd": "vite --host --mode gd",
+    "dev:y8": "vite --host --mode y8",
+    "build:gd": "vite build --mode gd",
+    "build:y8": "vite build --mode y8",
+    "build:all": "vite build && vite build --mode gd && vite build --mode y8"
   },
   "dependencies": {
     "three": "^0.186.1"

@@ -12,6 +12,37 @@ Three.js ile yapılmış bir labirent tank düellosu. Bu dal (`battle-art`) aske
   - Kalkan: 6 saniye koruma.
   - Seri ateş: 6 saniye, basılı tutarak seri atış.
 
+## Portallar ve reklamlar (GameDistribution, Y8)
+
+Her portal kendi SDK'sıyla ayrı derlenir. Build yalnızca o portalın SDK'sını içerir.
+
+```bash
+npm run build:gd    # GameDistribution → dist-gd/  (zip'leyip GD'ye yükle)
+npm run build:y8    # Y8               → dist-y8/  (zip'leyip Y8'e yükle)
+npm run build       # kendi sitemiz, reklamsız → dist/
+npm run build:all   # üçü birden
+npm run dev:gd      # GD SDK'sıyla yerel geliştirme
+npm run dev:y8      # Y8 SDK'sıyla yerel geliştirme
+```
+
+- **Kimlikler** [src/ads.js](src/ads.js) dosyasındadır: GD oyun kimliği, Y8 App ID ve Y8 Game ID.
+- **Reklam yerleşimi** (GD inceleme şartlarına göre):
+  - Preroll: menüdeki oynat butonu (Deploy), maç başlamadan önce. Y8'de `type: 'start'`.
+  - Midroll: maç sonu ekranındaki "Tekrar savaş" ve duraklatma menüsündeki "Yeniden konuşlan" (Y8'de `next`); iki ekrandaki "Karargâha dön" (Y8'de `browse`).
+  - Reklamlar yalnızca kullanıcı tıklamasıyla, oyun oynanmıyorken çağrılır. Reklam sıklığını SDK'lar kendisi sınırlar (GD bu oyun için midroll aralığını 120 sn olarak döndürüyor, Y8 yaklaşık 180 sn).
+- **Reklam sırasında:** Oyun döngüsü tamamen durur. Ses bağlamı askıya alınır, kullanıcı reklama tıklasa bile ses açılmaz. Klavye ve gamepad yok sayılır.
+- **Reklam gelmezse** (engelleyici, frekans sınırı, dolgu yok, SDK hatası) oyun beklemeden devam eder. Reklam 8 sn içinde başlamazsa da devam edilir.
+- **Portal build'lerinde "More Games" bağlantıları HTML'den çıkarılır**, çünkü portallar oyun içi dış bağlantıya izin vermez. Kendi sitemizin build'inde kalır.
+- **Yollar göreli** (`base: './'`), çünkü portallar oyunu bir alt klasörden sunar.
+
+### GD'ye yükledikten sonra
+
+GD, SDK entegrasyonunu doğrulamak için yükleme panelindeki iframe içinde bir preroll reklamının **sonuna kadar izlenmesini** ister. Upload sekmesinde oyunu iframe'de açıp Deploy'a bas ve reklamı atlamadan izle, sonra "Request Activation" butonuna tıkla. Yerelde test reklamı görmek için tarayıcı konsolunda `gdsdk.openConsole()` çalıştırıp açılan araç çubuğundaki "Demo VAST tag" butonuna bas (kapatmak için localStorage'ı temizle).
+
+### Y8 notu
+
+Y8'de otomatik giriş (`autoLogin`) yalnızca oyunun Y8 sayfasında çalışır. Localhost'ta konsolda görülen "The states do not match" hatası bu yüzdendir ve reklamları etkilemez.
+
 ## Diller
 
 Oyun İngilizce, Türkçe, Rusça, Arapça, Portekizce, Almanca ve Fransızca destekler.
@@ -87,5 +118,7 @@ npm run sim -- hard 40   # CPU'ya karşı CPU headless simülasyon (AI ayarı i�
 | `src/ui.js`, `src/input.js` | Arayüz, klavye ve dokunmatik giriş |
 | `src/gamepad.js` | Gamepad sorgulama, oyuncu ataması, menü gezinme, titreşim |
 | `src/i18n.js` | 7 dil çevirileri, dil seçimi ve kaydı, DOM'a uygulama |
+| `src/ads.js` | Portal reklam katmanı: GD ve Y8 SDK yükleme, preroll/midroll, oyunu durdurma ve susturma |
+| `vite.config.js` | Göreli yollar, portal modları (`gd`, `y8`), portal build'lerinde dış bağlantıları çıkarma |
 | `src/quiet.js` | Three.js konsol çıktısını susturur (hatalar yalnızca geliştirme modunda) |
 | `index.html` | Satır içi yükleme ekranı (logo + ilerleme çubuğu), menü ve HUD iskeleti |

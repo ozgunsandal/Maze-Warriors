@@ -8,6 +8,7 @@ import { Input } from './input.js';
 import { Game } from './game.js';
 import { audio } from './audio.js';
 import { initLang, setLang, onLangChange, t } from './i18n.js';
+import { ads } from './ads.js';
 
 // yükleme ekranı: modüller ve CSS yüklendi
 const boot = window.__boot || { set() {}, finish() {} };
@@ -21,6 +22,18 @@ const ui = new UI();
 const input = new Input();
 const game = new Game(stage, ui, input);
 boot.set(0.7);
+
+// Portal reklam SDK'sı (GD / Y8): oyun yüklenirken yüklenir. Reklam boyunca oyun durur, ses kapanır.
+let lastFrame = performance.now();
+ads.init({
+  onPause() {
+    audio.setAdMute(true);
+  },
+  onResume() {
+    audio.setAdMute(false);
+    lastFrame = performance.now(); // reklam süresi oyuna büyük bir dt olarak yansımasın
+  },
+});
 
 // yazı tipleri (en fazla 3 sn beklenir) + ilk kare çizilince yükleme ekranı kapanır
 let fontsReady = false;
@@ -68,12 +81,19 @@ function save() {
 function startMatch() {
   document.activeElement?.blur?.();
   audio.unlock();
-  audio.play('click');
   ui.fade(() => {
     stage.setView(settings.view);
     ui.setCamLabel(settings.view);
     game.start({ mode: settings.mode, difficulty: settings.difficulty });
   });
+}
+
+// Preroll: menüdeki oynat butonu. Reklam biter (ya da gösterilemezse) maç başlar.
+function playFromMenu() {
+  if (ads.busy) return;
+  audio.unlock();
+  audio.play('click');
+  ads.show('start', 'deploy').then(startMatch);
 }
 
 function toMenu() {
@@ -105,7 +125,7 @@ function toggleView() {
     b.classList.toggle('active', b.dataset.value === settings.view));
 }
 
-document.getElementById('start-btn').addEventListener('click', startMatch);
+document.getElementById('start-btn').addEventListener('click', playFromMenu);
 
 // ---------- More Games ----------
 document.querySelectorAll('a.more-games, #more-games-hud').forEach((a) =>
@@ -141,16 +161,20 @@ document.getElementById('cam-btn').addEventListener('click', (e) => {
   e.currentTarget.blur();
 });
 
+// Midroll: maç sonu ve duraklatma menüsündeki oyun dışı butonlar (Tekrar savaş / Yeniden konuşlan / Karargâh)
 document.querySelectorAll('[data-action]').forEach((b) =>
   b.addEventListener('click', () => {
+    if (ads.busy) return;
     audio.play('click');
     const a = b.dataset.action;
     if (a === 'resume') setPaused(false);
     else if (a === 'restart') {
-      game.paused = false;
-      ui.showPause(false);
-      startMatch();
-    } else if (a === 'menu') toMenu();
+      ads.show('next', 'redeploy').then(() => {
+        game.paused = false;
+        ui.showPause(false);
+        startMatch();
+      });
+    } else if (a === 'menu') ads.show('browse', 'return-to-hq').then(toMenu);
   }),
 );
 
@@ -165,6 +189,7 @@ musicBtn.addEventListener('click', () => { audio.unlock(); audio.setMusic(!audio
 syncToggles();
 
 input.onKey = (e) => {
+  if (ads.busy) return; // reklam sırasında klavye yok sayılır
   audio.unlock();
   if (e.repeat) return;
   const inMenu = game.mode === 'demo';
@@ -174,8 +199,8 @@ input.onKey = (e) => {
     if (!inMenu) setPaused(!game.paused);
   } else if (e.code === 'KeyC') {
     toggleView();
-  } else if (e.code === 'Enter' && inMenu && document.activeElement?.tagName !== 'BUTTON') {
-    startMatch();
+  } else if (e.code === 'Enter' && inMenu && !ui.langMenuOpen && !['BUTTON', 'A'].includes(document.activeElement?.tagName)) {
+    playFromMenu();
   }
 };
 
@@ -191,6 +216,7 @@ input.gamepads.onChange = (pads) => {
   padCount = pads.length;
 };
 input.gamepads.onAction = (action) => {
+  if (ads.busy) return; // reklam sırasında gamepad yok sayılır
   audio.unlock();
   const menuOpen = !!ui.activeScreen();
   if (action.startsWith('nav-')) {
@@ -231,10 +257,15 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- döngü ----------
 startDemo();
-let last = performance.now();
 function frame(now) {
-  const dt = (now - last) / 1000;
-  last = now;
+  // reklam ekrandayken oyun tamamen durur (güncelleme ve çizim yok)
+  if (ads.playing) {
+    lastFrame = now;
+    requestAnimationFrame(frame);
+    return;
+  }
+  const dt = Math.max(0, now - lastFrame) / 1000;
+  lastFrame = now;
   // maç sırasında Space/Enter/oklar butonları tetiklemesin
   input.capture = game.mode !== 'demo' && !game.paused && game.state !== 'matchOver';
   input.gamepads.poll(Math.min(dt, 0.1));
@@ -248,4 +279,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // hata ayıklama için (yalnızca geliştirme modunda)
-if (import.meta.env.DEV) window.__mw = { game, stage };
+if (import.meta.env.DEV) window.__mw = { game, stage, ads, audio };
