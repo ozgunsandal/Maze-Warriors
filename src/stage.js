@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { WALL_H, WALL_T, IS_TOUCH } from './config.js';
 import { Effects } from './effects.js';
-import { mat, concreteTex, groundTex, arenaFloorTex, hazardTex, profileExtrude } from './art.js';
+import { mat, concreteTex, groundTex, arenaFloorTex, hazardTex, profileExtrude, studioEnvironment } from './art.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -105,6 +105,9 @@ export class Stage {
     this.composer.addPass(new OutputPass());
 
     this.effects = new Effects(scene);
+
+    // Yansıma haritası: yalnızca metalik tank boyaları (altın, krom) kullanır; sahne ışığını değiştirmez
+    this.envMap = studioEnvironment(renderer);
 
     // çöl zemini
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), mat(0xffffff, { map: groundTex(), rough: 1 }));

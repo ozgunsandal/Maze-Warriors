@@ -1085,3 +1085,472 @@ body.has-pad .pad-detail {
   .fire-btn { width: 86px; height: 86px; bottom: calc(20px + var(--safe-b)); }
   .help { display: none; }
 }
+
+/* ======================================================================
+   Hangar (garaj)
+   ====================================================================== */
+
+/* menüdeki Hangar butonu */
+.garage-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 4px 0 10px;
+  padding: 6px 14px 6px 6px;
+  text-align: start;
+  background: linear-gradient(90deg, rgba(255, 176, 32, 0.16), rgba(180, 92, 255, 0.14) 60%, rgba(0, 0, 0, 0.35));
+  box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.45);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  overflow: hidden;
+  transition: filter 0.15s;
+}
+
+.garage-btn:hover {
+  filter: brightness(1.15);
+}
+
+/* dikkat çekici ışık süzülmesi */
+.garage-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 240, 200, 0.28) 45%, transparent 60%);
+  transform: translateX(-100%);
+  animation: gb-shine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes gb-shine {
+  0%, 55% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.garage-btn img {
+  width: 74px;
+  height: 50px;
+  object-fit: cover;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.gb-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  line-height: 1.15;
+}
+
+.gb-text small {
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--hazard);
+}
+
+.gb-text b {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 1px;
+  color: var(--text);
+}
+
+.gb-new {
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #15140f;
+  background: linear-gradient(90deg, #ffb020, #ff6a3d);
+  animation: gb-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes gb-pulse {
+  50% { transform: scale(1.1); }
+}
+
+.gb-arrow {
+  color: var(--khaki);
+}
+
+/* panel */
+#garage {
+  z-index: 25;
+  background: radial-gradient(ellipse at 30% 30%, color-mix(in srgb, var(--accent, #c9b98a) 16%, transparent), rgba(8, 7, 5, 0.9) 70%);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+  align-items: safe center;
+}
+
+.garage-panel {
+  width: min(1000px, 100%);
+  padding: 22px 22px 18px;
+}
+
+.garage-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.garage-head h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 30px;
+  color: var(--khaki);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.garage-tabs {
+  display: none;
+  gap: 4px;
+  padding: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+#garage.pvp .garage-tabs {
+  display: flex;
+}
+
+.garage-tab {
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.garage-tab.active[data-player='0'] { background: var(--p1); color: #15140f; }
+.garage-tab.active[data-player='1'] { background: var(--p2); color: #15140f; }
+
+.garage-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.garage-view {
+  position: relative;
+  height: 340px;
+  background:
+    radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%),
+    linear-gradient(180deg, #1d1b16, #0f0e0b);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: grab;
+  overflow: hidden;
+}
+
+.garage-view.grabbing {
+  cursor: grabbing;
+}
+
+.garage-view canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.garage-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+.garage-lock {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: #15140f;
+  background: var(--rarity);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+#garage-flash {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-head);
+  font-size: 26px;
+  color: var(--c);
+  text-shadow: 0 0 24px var(--c), 0 3px 0 rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#garage-flash.show {
+  animation: gflash 1.2s ease-out forwards;
+}
+
+#garage-flash.big.show {
+  font-size: 46px;
+  animation: gflash-big 1.8s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+
+@keyframes gflash {
+  0% { opacity: 0; transform: scale(0.8); }
+  20% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes gflash-big {
+  0% { opacity: 0; transform: scale(2.2); }
+  18% { opacity: 1; transform: scale(0.95); }
+  30% { transform: scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+
+.garage-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: start;
+}
+
+.garage-rarity {
+  align-self: flex-start;
+  padding: 1px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #15140f;
+  background: var(--rarity);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--rarity) 60%, transparent);
+}
+
+#garage-name {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.6), 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+#garage-desc {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+#garage-progress-label {
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+#garage-pips {
+  display: flex;
+  gap: 6px;
+}
+
+#garage-pips i {
+  flex: 1;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transform: skewX(-20deg);
+}
+
+#garage-pips i.on {
+  background: var(--rarity);
+  box-shadow: 0 0 12px var(--rarity);
+}
+
+.garage-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: clamp(15px, 4.4vw, 22px);
+  letter-spacing: 2px;
+}
+
+.garage-action span::before,
+.garage-action span::after {
+  content: none !important;
+}
+
+.garage-action.watch {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rarity) 90%, #fff), color-mix(in srgb, var(--rarity) 70%, #000));
+  color: #15140f;
+  text-shadow: none;
+}
+
+.garage-action b {
+  font-family: var(--font-body);
+  font-size: 15px;
+  padding: 1px 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.garage-action.equipped {
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--p2);
+  box-shadow: inset 0 0 0 1px rgba(159, 191, 59, 0.6);
+  cursor: default;
+  filter: none;
+}
+
+#garage.busy .garage-action {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+#garage-msg {
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--hazard);
+  opacity: 0;
+}
+
+#garage-msg.show {
+  animation: gmsg 3.5s ease forwards;
+}
+
+@keyframes gmsg {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.garage-saved {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.garage-saved::before {
+  content: '● ';
+  color: var(--p2);
+}
+
+/* tank kartları */
+.garage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.tank-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 4px 6px;
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rarity) 55%, transparent);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.tank-card:hover {
+  transform: translateY(-2px);
+}
+
+.tank-card img {
+  width: 100%;
+  aspect-ratio: 22 / 15;
+  object-fit: cover;
+  background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--accent) 25%, transparent), #0f0e0b 70%);
+}
+
+.tank-card.locked img {
+  filter: saturate(0.8) brightness(0.85);
+}
+
+.tc-name {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tank-card.selected {
+  box-shadow: inset 0 0 0 2px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, rgba(0, 0, 0, 0.5));
+}
+
+.tank-card .badge {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #15140f;
+  background: var(--rarity);
+}
+
+.tank-card .badge.eq {
+  background: var(--p2);
+}
+
+/* efsanevi kartlarda dönen parıltı */
+.tank-card.r-legendary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 35%, rgba(255, 220, 140, 0.25) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: tc-shine 2.6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes tc-shine {
+  from { background-position: 150% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (max-width: 760px) {
+  .garage-panel { padding: 16px 12px 14px; }
+  .garage-main { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .garage-view { height: min(42vh, 300px); }
+  .garage-head h2 { font-size: 24px; }
+  #garage-name { font-size: 28px; }
+  .garage-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+  .tc-name { font-size: 10px; }
+}
+
+.garage-btn img:not([src]) {
+  visibility: hidden;
+}
+
+.garage-lock[hidden],
+#garage-progress[hidden],
+.gb-new[hidden],
+.garage-saved[hidden] {
+  display: none;
+}

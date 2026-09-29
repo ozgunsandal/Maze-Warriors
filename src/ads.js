@@ -10,7 +10,10 @@
 //  - Reklam boyunca oyun durur ve ses tamamen kapanır (onPause / onResume).
 //  - Reklam çıkmazsa (engelleyici, frekans sınırı, SDK hatası) oyun beklemeden devam eder.
 
-const PORTAL = import.meta.env.VITE_PORTAL || 'none';
+// Geliştirme modunda ?ads=mock ile sahte reklamlar (garaj kilit açma akışını test etmek için).
+// import.meta.env.DEV üretim build'lerinde false olduğundan bu yol build'e girmez.
+const MOCK = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('ads') === 'mock';
+const PORTAL = MOCK ? 'mock' : import.meta.env.VITE_PORTAL || 'none';
 
 const GD_GAME_ID = 'a9b2ba3469e742449ab303618528ad39';
 const Y8_APP_ID = '6abc3421d76b3115c87f4d4a';
@@ -23,6 +26,7 @@ let hooks = { onPause() {}, onResume() {} };
 let adPlaying = false; // reklam ekranda (oyun durdurulmuş, ses kapalı)
 let pending = null; // bekleyen reklam isteğinin bitiş fonksiyonu
 let y8Sdk = null;
+let rewardEarned = false; // GD: SDK_REWARDED_WATCH_COMPLETE geldi mi
 
 function beginAd() {
   if (adPlaying) return;
@@ -59,6 +63,12 @@ function initGD() {
           endAd();
           pending?.();
           break;
+        case 'SDK_REWARDED_WATCH_COMPLETE': // ödüllü reklam sonuna kadar izlendi
+          rewardEarned = true;
+          break;
+        case 'SDK_READY':
+          preloadRewardedGD();
+          break;
       }
     },
   };
@@ -85,6 +95,45 @@ function showGD() {
       sdk.showAd().then(finish, finish);
     } catch {
       finish();
+    }
+  });
+}
+
+function preloadRewardedGD() {
+  try {
+    window.gdsdk?.preloadAd?.('rewarded')?.catch?.(() => {});
+  } catch { /* ödüllü reklam şu an yok */ }
+}
+
+// Ödüllü reklam: { granted, reason } — reason: 'unavailable' | 'dismissed'
+function showRewardedGD() {
+  const sdk = window.gdsdk;
+  if (!sdk || typeof sdk.showAd !== 'function') return Promise.resolve({ granted: false, reason: 'unavailable' });
+  return new Promise((resolve) => {
+    rewardEarned = false;
+    let started = false;
+    const finish = (failed) => {
+      if (pending !== finish) return;
+      pending = null;
+      clearTimeout(timer);
+      endAd();
+      const granted = rewardEarned;
+      rewardEarned = false;
+      preloadRewardedGD();
+      resolve({ granted, reason: granted ? null : started || !failed ? 'dismissed' : 'unavailable' });
+    };
+    pending = finish;
+    const timer = setTimeout(() => {
+      if (!adPlaying) finish(true);
+    }, START_TIMEOUT);
+    const watch = setInterval(() => {
+      if (adPlaying) started = true;
+      if (!pending) clearInterval(watch);
+    }, 100);
+    try {
+      sdk.showAd('rewarded').then(() => finish(false), () => finish(true));
+    } catch {
+      finish(true);
     }
   });
 }
@@ -139,11 +188,85 @@ function showY8(type, name) {
   });
 }
 
+function showRewardedY8(name) {
+  if (!y8Sdk) return Promise.resolve({ granted: false, reason: 'unavailable' });
+  return new Promise((resolve) => {
+    let granted = false;
+    let offered = false;
+    const finish = () => {
+      if (pending !== finish) return;
+      pending = null;
+      clearTimeout(timer);
+      endAd();
+      resolve({ granted, reason: granted ? null : offered ? 'dismissed' : 'unavailable' });
+    };
+    pending = finish;
+    const timer = setTimeout(() => {
+      if (!adPlaying) finish();
+    }, START_TIMEOUT);
+    try {
+      const p = y8Sdk.showAd({
+        type: 'reward',
+        name,
+        beforeAd: beginAd,
+        afterAd: endAd,
+        // oyuncu butona zaten bastı: reklamı hemen göster
+        beforeReward: (showAdFn) => {
+          offered = true;
+          showAdFn();
+        },
+        adDismissed: () => {
+          granted = false;
+        },
+        adViewed: () => {
+          granted = true;
+        },
+        adBreakDone: finish,
+      });
+      p?.catch?.(finish);
+    } catch {
+      finish();
+    }
+  });
+}
+
+// ---------- geliştirme: sahte reklam ----------
+
+function showMock(kind) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.style.cssText =
+      'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(0,0,0,.85);color:#fff;font:700 22px system-ui;text-align:center';
+    let left = kind === 'reward' ? 3 : 2;
+    const draw = () => {
+      el.innerHTML = `MOCK ${kind.toUpperCase()} AD<br>${left}s<br><button id="mock-skip" style="margin-top:14px;font:600 14px system-ui;padding:6px 14px">skip</button>`;
+      el.querySelector('#mock-skip').onclick = () => done(false);
+    };
+    const done = (watched) => {
+      if (pending !== done) return;
+      pending = null;
+      clearInterval(iv);
+      el.remove();
+      endAd();
+      resolve(kind === 'reward' ? { granted: watched, reason: watched ? null : 'dismissed' } : undefined);
+    };
+    pending = done;
+    beginAd();
+    document.body.appendChild(el);
+    draw();
+    const iv = setInterval(() => {
+      left--;
+      if (left <= 0) done(true);
+      else draw();
+    }, 1000);
+  });
+}
+
 // ---------- ortak arayüz ----------
 
 export const ads = {
   portal: PORTAL,
-  enabled: PORTAL === 'gd' || PORTAL === 'y8',
+  enabled: PORTAL === 'gd' || PORTAL === 'y8' || PORTAL === 'mock',
 
   get busy() {
     return pending !== null;
@@ -165,6 +288,18 @@ export const ads = {
     if (pending) return Promise.resolve(); // önceki reklam sürerken yeni istek yok
     if (PORTAL === 'gd') return showGD();
     if (PORTAL === 'y8') return showY8(type, name);
+    if (PORTAL === 'mock') return showMock(type);
     return Promise.resolve();
+  },
+
+  // Ödüllü reklam. Kullanıcı tıklamasının içinden çağrılmalı.
+  // Sonuç: { granted: true } yalnızca reklam sonuna kadar izlendiyse;
+  // değilse reason: 'unavailable' (reklam yok) | 'dismissed' (erken kapatıldı).
+  showRewarded(name = 'reward') {
+    if (pending) return Promise.resolve({ granted: false, reason: 'unavailable' });
+    if (PORTAL === 'gd') return showRewardedGD();
+    if (PORTAL === 'y8') return showRewardedY8(name);
+    if (PORTAL === 'mock') return showMock('reward');
+    return Promise.resolve({ granted: false, reason: 'unavailable' });
   },
 };

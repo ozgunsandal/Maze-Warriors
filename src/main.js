@@ -9,6 +9,8 @@ import { Game } from './game.js';
 import { audio } from './audio.js';
 import { initLang, setLang, onLangChange, t } from './i18n.js';
 import { ads } from './ads.js';
+import { Garage, inventory } from './garage.js';
+import { SKINS, SKIN_MAP } from './skins.js';
 
 // yükleme ekranı: modüller ve CSS yüklendi
 const boot = window.__boot || { set() {}, finish() {} };
@@ -84,7 +86,7 @@ function startMatch() {
   ui.fade(() => {
     stage.setView(settings.view);
     ui.setCamLabel(settings.view);
-    game.start({ mode: settings.mode, difficulty: settings.difficulty });
+    game.start({ mode: settings.mode, difficulty: settings.difficulty, skins: [inventory.equipped(0), inventory.equipped(1)] });
   });
 }
 
@@ -127,6 +129,28 @@ function toggleView() {
 
 document.getElementById('start-btn').addEventListener('click', playFromMenu);
 
+// ---------- Hangar (tank seçimi) ----------
+const garage = new Garage({
+  getMode: () => settings.mode,
+  onClose: refreshGarageBtn,
+});
+function refreshGarageBtn() {
+  const id = inventory.equipped(0);
+  document.getElementById('garage-btn-name').textContent = SKIN_MAP[id].name;
+  const locked = SKINS.filter((s) => !inventory.isUnlocked(s.id)).length;
+  const badge = document.getElementById('garage-btn-new');
+  badge.hidden = locked === 0;
+  badge.textContent = `+${locked}`;
+  if (garage.preview) document.getElementById('garage-btn-img').src = garage.preview.thumbnail(id, 0);
+}
+document.getElementById('garage-btn').addEventListener('click', () => {
+  if (ads.busy) return;
+  audio.unlock();
+  audio.play('click');
+  garage.open();
+});
+refreshGarageBtn();
+
 // ---------- More Games ----------
 document.querySelectorAll('a.more-games, #more-games-hud').forEach((a) =>
   a.addEventListener('click', () => {
@@ -143,6 +167,7 @@ ui.buildLangMenu((code) => {
 });
 onLangChange(() => {
   ui.syncLang();
+  if (garage.isOpen) garage.render(false);
   game.relabel();
   ui.setNames(game.tanks);
 });
@@ -193,6 +218,10 @@ input.onKey = (e) => {
   audio.unlock();
   if (e.repeat) return;
   const inMenu = game.mode === 'demo';
+  if (garage.isOpen) {
+    if (e.code === 'Escape') garage.close();
+    return;
+  }
   if (e.code === 'Escape' && ui.langMenuOpen) {
     ui.toggleLangMenu(false);
   } else if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -231,7 +260,10 @@ input.gamepads.onAction = (action) => {
       }
       break;
     case 'back':
-      if (ui.langMenuOpen) {
+      if (garage.isOpen) {
+        garage.close();
+        input.gamepads.swallow();
+      } else if (ui.langMenuOpen) {
         ui.toggleLangMenu(false);
         input.gamepads.swallow();
       } else if (game.paused) {
@@ -259,8 +291,10 @@ document.addEventListener('visibilitychange', () => {
 startDemo();
 function frame(now) {
   // reklam ekrandayken oyun tamamen durur (güncelleme ve çizim yok)
-  if (ads.playing) {
+  // Hangar açıkken arka plandaki oyun da çizilmez (garajın kendi önizlemesi çalışır)
+  if (ads.playing || (garage.isOpen && booted)) {
     lastFrame = now;
+    input.gamepads.poll(0.016);
     requestAnimationFrame(frame);
     return;
   }
@@ -273,10 +307,15 @@ function frame(now) {
   if (!booted && fontsReady) {
     booted = true;
     boot.finish();
+    // menüdeki Hangar butonunun tank görseli için önizlemeyi boşta hazırla
+    setTimeout(() => {
+      garage.ensurePreview();
+      refreshGarageBtn();
+    }, 600);
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // hata ayıklama için (yalnızca geliştirme modunda)
-if (import.meta.env.DEV) window.__mw = { game, stage, ads, audio };
+if (import.meta.env.DEV) window.__mw = { game, stage, ads, audio, garage, inventory };

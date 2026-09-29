@@ -8,6 +8,7 @@ import { CpuBrain } from './ai.js';
 import { PowerUp, POWER_TYPES } from './powerups.js';
 import { audio } from './audio.js';
 import { t } from './i18n.js';
+import { SKINS } from './skins.js';
 
 const STEP = 1 / 120;
 const vibrate = (p) => {
@@ -33,8 +34,8 @@ export class Game {
     this.pollenT = 0;
 
     this.tanks = [
-      new Tank(0, COLORS.p1, 'Player 1', this.scene),
-      new Tank(1, COLORS.p2, 'Player 2', this.scene),
+      new Tank(0, COLORS.p1, 'Player 1', this.scene, stage.envMap),
+      new Tank(1, COLORS.p2, 'Player 2', this.scene, stage.envMap),
     ];
     for (const t of this.tanks) t.root.visible = false;
 
@@ -75,7 +76,8 @@ export class Game {
 
   // ---------- akış ----------
 
-  start({ mode, difficulty }) {
+  // skins: [Oyuncu 1 tankı, Oyuncu 2 tankı] (yalnızca görünüm)
+  start({ mode, difficulty, skins = [] }) {
     this.mode = mode; // 'cpu' | 'pvp' | 'demo'
     this.difficulty = difficulty;
     this.cfg = DIFFICULTIES[difficulty];
@@ -89,6 +91,15 @@ export class Game {
       this.brains = [null, new CpuBrain(this.tanks[1], this.cfg.ai)];
     } else {
       this.brains = [null, null];
+    }
+    // Menü demosu ve CPU rakip rastgele tankla gelir: kilitli tanklar da sahnede sergilenir
+    const randomSkin = () => SKINS[(Math.random() * SKINS.length) | 0].id;
+    if (mode === 'demo') {
+      this.tanks[0].setSkin(randomSkin());
+      this.tanks[1].setSkin(randomSkin());
+    } else {
+      this.tanks[0].setSkin(skins[0] || 'standard');
+      this.tanks[1].setSkin(mode === 'cpu' ? randomSkin() : skins[1] || 'standard');
     }
     this.relabel();
     if (mode !== 'demo') this.ui.showHUD(this);
@@ -219,7 +230,10 @@ export class Game {
         break;
     }
 
-    for (const t of this.tanks) t.updateVisual(sdt, this.time);
+    for (const t of this.tanks) {
+      t.updateVisual(sdt, this.time);
+      t.emitFx(this.effects, sdt);
+    }
     for (const p of this.powerups) p.update(sdt, this.time);
     this.updateBeams(sdt);
     this.updateGuides();

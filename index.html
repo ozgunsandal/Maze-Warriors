@@ -156,6 +156,13 @@
           </div>
         </div>
 
+        <button id="garage-btn" class="garage-btn">
+          <img id="garage-btn-img" alt="" />
+          <span class="gb-text"><small data-i18n="menu.hangar">Hangar</small><b id="garage-btn-name">Sentinel</b></span>
+          <span class="gb-new" id="garage-btn-new">+10</span>
+          <svg class="gb-arrow" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M9 5l7 7-7 7z" /></svg>
+        </button>
+
         <button id="start-btn" class="big-btn"><span data-i18n="start">DEPLOY</span></button>
         <!-- more-games --><a class="btn more-games" href="https://www.happykidgames.com" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" /><rect x="13" y="3" width="8" height="8" /><rect x="3" y="13" width="8" height="8" /><rect x="13" y="13" width="8" height="8" /></svg><span data-i18n="moreGames">More Games</span></a><!-- /more-games -->
 
@@ -251,6 +258,47 @@
         <div id="final-score" class="final-score"></div>
         <button class="big-btn" data-action="restart"><span data-i18n="end.again">FIGHT AGAIN</span></button>
         <button class="btn" data-action="menu" data-i18n="pause.menu">Return to HQ</button>
+      </div>
+    </section>
+
+    <!-- Garaj (Hangar): tank seçimi ve ödüllü reklamla kilit açma -->
+    <section id="garage" class="screen">
+      <div class="panel garage-panel">
+        <div class="garage-head">
+          <button id="garage-back" class="icon-btn" data-i18n-title="garage.back" title="Back">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15 5l-7 7 7 7z" /></svg>
+          </button>
+          <h2 data-i18n="garage.title">HANGAR</h2>
+          <div class="garage-tabs">
+            <button class="garage-tab" data-player="0">Player 1</button>
+            <button class="garage-tab" data-player="1">Player 2</button>
+          </div>
+        </div>
+        <div class="garage-main">
+          <div id="garage-view" class="garage-view">
+            <div class="garage-hint">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
+              <span data-i18n="garage.drag">Drag to rotate</span>
+            </div>
+            <div id="garage-lock" class="garage-lock" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" /></svg>
+            </div>
+            <div id="garage-flash"></div>
+          </div>
+          <div class="garage-info">
+            <div id="garage-rarity" class="garage-rarity">Standard</div>
+            <h3 id="garage-name">Sentinel</h3>
+            <p id="garage-desc"></p>
+            <div id="garage-progress" hidden>
+              <div id="garage-progress-label"></div>
+              <div id="garage-pips"></div>
+            </div>
+            <button id="garage-action" class="big-btn garage-action"></button>
+            <div id="garage-msg"></div>
+            <div id="garage-saved" class="garage-saved" data-i18n="garage.saved">Your progress is saved on this device.</div>
+          </div>
+        </div>
+        <div id="garage-grid" class="garage-grid"></div>
       </div>
     </section>
 

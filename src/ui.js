@@ -120,7 +120,7 @@ export class UI {
   // ---------- gamepad ile menü gezinme ----------
 
   activeScreen() {
-    return [this.matchEnd, this.pause, this.menu].find((el) => el.classList.contains('visible')) || null;
+    return [document.getElementById('garage'), this.matchEnd, this.pause, this.menu].find((el) => el?.classList.contains('visible')) || null;
   }
 
   navigables(screen) {

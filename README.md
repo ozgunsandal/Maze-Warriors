@@ -12,6 +12,27 @@ Three.js ile yapılmış bir labirent tank düellosu. Bu dal (`battle-art`) aske
   - Kalkan: 6 saniye koruma.
   - Seri ateş: 6 saniye, basılı tutarak seri atış.
 
+## Hangar: tanklar ve ödüllü reklam
+
+Menüdeki **Hangar** butonu tank seçim panelini açar. 1 ücretsiz ve 10 kilitli tank vardır. Tanklar yalnızca görünümdür: hız, çarpışma ve namlu ucu her tankta aynıdır.
+
+| Nadirlik | Reklam | Tanklar |
+|---|---|---|
+| Standart | ücretsiz | Sentinel |
+| Nadir | 1 ödüllü reklam | Arctic Wolf, Jungle Viper, Urban Ghost, Crimson Fury |
+| Epik | 2 ödüllü reklam | Tiger Shark, Golden Eagle, Neon Phantom |
+| Efsanevi | 3 ödüllü reklam | Magma Titan, Royal Dragon, Chrome Reaper |
+
+- **Önizleme:** Tanklar 3D önizlemede fare ya da dokunmatikle döndürülür. Bırakınca atalet var, bir süre sonra kendi kendine döner.
+- **Kilit açma:** Kilitli tank seçilip "Reklam izle"ye basılır. Ödül yalnızca reklam sonuna kadar izlendiğinde verilir. GD'de bu `SDK_REWARDED_WATCH_COMPLETE`, Y8'de `adViewed` ile anlaşılır. Erken kapatılan reklam ilerleme vermez.
+- **Kayıt:** İlerleme yalnızca bu cihazda tutulur (`localStorage` → `mw.garage`). Her izlenen reklam hemen kaydedilir, yarım kalan ilerleme kaybolmaz. Son reklamla tank açılır ve otomatik kuşanılır.
+- **Kim hangi tankla oynar:** CPU modunda oyuncu kendi tankını seçer. 2 oyunculu modda her oyuncu ayrı seçer (Hangar'da Oyuncu 1 / Oyuncu 2 sekmeleri). CPU ve menü arkasındaki demo, kilitliler dahil rastgele bir tankla gelir.
+- **Takım işaretleri:** Takım rengi her tankta korunur (yerdeki nişangah, taret bandı, flama). Böylece iki oyuncu aynı tankı seçse de ayırt edilir.
+- **Kendi sitemiz:** Reklamsız build'de (`npm run build`) tüm tanklar ücretsiz açıktır.
+- **GD şartı:** GD'de ödüllü reklamların çalışması için geliştirici panelinde oyunun **Rewarded Ads** seçeneği açık olmalıdır.
+- **Yerel test:** Geliştirme modunda `http://localhost:5173/?ads=mock` sahte reklam gösterir. Kilit açma akışı SDK olmadan denenebilir. Bu kod üretim build'lerine girmez.
+- **Tasarımlar** [src/skins.js](src/skins.js), **dokular** [src/art.js](src/art.js), **panel** [src/garage.js](src/garage.js) dosyasındadır.
+
 ## Portallar ve reklamlar (GameDistribution, Y8)
 
 Her portal kendi SDK'sıyla ayrı derlenir. Build yalnızca o portalın SDK'sını içerir.
@@ -118,6 +139,8 @@ npm run sim -- hard 40   # CPU'ya karşı CPU headless simülasyon (AI ayarı i�
 | `src/ui.js`, `src/input.js` | Arayüz, klavye ve dokunmatik giriş |
 | `src/gamepad.js` | Gamepad sorgulama, oyuncu ataması, menü gezinme, titreşim |
 | `src/i18n.js` | 7 dil çevirileri, dil seçimi ve kaydı, DOM'a uygulama |
+| `src/skins.js` | 11 tank tasarımı, ortak model üreticisi, tanka özel süsler/animasyonlar/efektler |
+| `src/garage.js` | Hangar paneli, 3D döndürülebilir önizleme, ödüllü reklamla kilit açma, yerel kayıt |
 | `src/ads.js` | Portal reklam katmanı: GD ve Y8 SDK yükleme, preroll/midroll, oyunu durdurma ve susturma |
 | `vite.config.js` | Göreli yollar, portal modları (`gd`, `y8`), portal build'lerinde dış bağlantıları çıkarma |
 | `src/quiet.js` | Three.js konsol çıktısını susturur (hatalar yalnızca geliştirme modunda) |

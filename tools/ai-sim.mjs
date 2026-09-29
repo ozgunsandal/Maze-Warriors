@@ -6,7 +6,7 @@ const { Game } = await import(root + 'game.js');
 const { DIFFICULTIES } = await import(root + 'config.js');
 const { CpuBrain } = await import(root + 'ai.js');
 const noop = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}) , set:(t,k,v)=>{t[k]=v; return true;} });
-const effects = new Proxy({ shake: 0, boxes: [] }, { get: (t, k) => (k in t ? t[k] : () => {}), set:(t,k,v)=>{t[k]=v;return true;} });
+const effects = new Proxy({ shake: 0, boxes: [], glow: { emit() {} }, smoke: { emit() {} } }, { get: (t, k) => (k in t ? t[k] : () => {}), set:(t,k,v)=>{t[k]=v;return true;} });
 const stage = { scene: new THREE.Scene(), effects, setMaze() {}, startMazeOut() {}, width: 1200, height: 700, render() {} };
 const input = { endFrame() {}, keyboard: () => ({ mode: 'tank', forward: 0, turn: 0 }), touchControls: () => ({}) };
 
