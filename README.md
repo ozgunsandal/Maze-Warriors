@@ -1,16 +1,26 @@
-# Maze Warriors
+# Maze Warriors — battle-art
 
-Three.js ile yapılmış, cozy görünümlü ama efektli bir labirent tank düellosu.
+Three.js ile yapılmış bir labirent tank düellosu. Bu dal (`battle-art`) askeri harp alanı temasını içerir. Cozy bahçe teması `main` dalındadır.
 
 - **Modlar:** CPU'ya karşı veya aynı klavyede 2 oyuncu. Mobilde joystick ile yalnızca CPU'ya karşı oynanır.
 - **Zorluk:** Easy, Medium ve Hard. Maze boyutunu ve CPU'nun zekâsını birlikte belirler.
-- **Görünüm:** 2D üstten ortografik ve 3D açılı perspektif. Oyun sırasında `C` tuşuyla veya HUD butonuyla geçilir.
-- **Kurallar:** Mermiler duvarlardan seker ve ateş edeni de vurabilir. Tek isabet öldürür. Her raundda yeni bir maze üretilir. İlk 5 raunda ulaşan kazanır.
-- **Power-up'lar:**
-  - ⚡ Lazer: anında atış, 5 sekme, ateş edene zarar vermez.
-  - 💥 Saçma: tek atışta 7 saçma.
-  - 🛡️ Kalkan: 6 saniye koruma.
-  - 🔥 Hızlı Ateş: 6 saniye, basılı tutarak seri atış.
+- **Görünüm:** 2D taktik (üstten ortografik) ve 3D saha (açılı perspektif). Oyun sırasında `C` tuşuyla veya HUD butonuyla geçilir.
+- **Kurallar:** Mermiler duvarlardan seker ve ateş edeni de vurabilir. Tek isabet öldürür. Her muharebede yeni bir maze üretilir. 5 zafere ulaşan savaşı kazanır.
+- **İkmal sandıkları:** Gökten düşer, yere inince alınabilir.
+  - Lazer: anında atış, 5 sekme, ateş edene zarar vermez.
+  - Saçma: tek atışta 7 saçma.
+  - Kalkan: 6 saniye koruma.
+  - Seri ateş: 6 saniye, basılı tutarak seri atış.
+
+## Battle teması
+
+- **Harita:** Beton plakalı arena, kenarında uyarı şeridi. Duvarlar köşe direkleri olan jersey beton bariyerler, bir kısmının üstünde dikenli tel. Arena dışında yanan tank enkazları, variller, tanksavar kirpileri, kum torbaları, kuru ağaçlar ve kraterler.
+- **Tanklar:** Takım kamuflajlı (çöl kızılı / zeytin yeşili) zırhlı tanklar. Palet, yedigen taret, namlu freni, takım rengi taret bandı ve anten flaması, yerde takım nişangahı.
+- **Efektler:** İz mermileri, metal sekme kıvılcımı, namlu alevi ve barut dumanı. Patlamada alev topu, kara duman sütunu, şarapnel, kor, şok dalgası ve yanık izi. Havada kül ve kor.
+- **Işık ve son işlem:** Alacakaranlık ışığı, ACES tonlama, bloom. Özel bir geçişle sıcak/soğuk renk ayrımı, vinyet ve film greni.
+- **Ses:** Tank topu, metalik sekme, ağır patlama, telsiz bipi, saldırı sireni. Müzik: savaş davulları ve re minör bas ostinatosu.
+- **Arayüz:** Stencil başlıklar (Black Ops One) ve Rajdhani gövde metni. Kırpık köşeli paneller, uyarı şeritleri, zafer çentikleri, telsiz tarzı bildirimler, nişangah biçimli mobil kontroller.
+- Dokuların hepsi kodla üretilir ([src/art.js](src/art.js)), harici asset yoktur.
 
 ## Çalıştırma
 
@@ -57,11 +67,12 @@ npm run sim -- hard 40   # CPU'ya karşı CPU headless simülasyon (AI ayarı i�
 | `src/config.js` | Hızlar, süreler ve zorluk ayarları |
 | `src/maze.js` | Recursive backtracker ile maze üretimi, döngüler, BFS, spawn seçimi |
 | `src/physics.js` | Daire-AABB çarpışması, ışın izleme, sekme |
-| `src/tank.js` | Tank modeli ve animasyonları |
+| `src/tank.js` | Zırhlı tank modeli ve animasyonları |
 | `src/ai.js` | CPU: mermi tahminiyle kaçınma, sekmeli atış arama, BFS ile avlanma |
 | `src/game.js` | Raund akışı, mermiler, lazer, power-up'lar |
-| `src/stage.js` | Renderer, bloom, kameralar, bahçe ortamı |
+| `src/stage.js` | Renderer, bloom + renk/vinyet/gren, kameralar, harp alanı ortamı, bariyerler |
+| `src/art.js` | Prosedürel dokular (beton, toprak, kamuflaj, sandık, uyarı şeridi) ve malzemeler |
 | `src/effects.js` | Parçacıklar, şok dalgası, enkaz, ekran sarsıntısı |
-| `src/audio.js` | Web Audio ile üretilen efektler ve müzik |
+| `src/audio.js` | Web Audio ile üretilen battle efektleri ve savaş davulu müziği |
 | `src/ui.js`, `src/input.js` | Arayüz, klavye ve dokunmatik giriş |
 | `src/gamepad.js` | Gamepad sorgulama, oyuncu ataması, menü gezinme, titreşim |

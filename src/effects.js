@@ -152,8 +152,8 @@ export class Effects {
     this.scene = scene;
     this.glow = new ParticleSystem(2600, true, 1);
     this.smoke = new ParticleSystem(1400, false, 1);
-    this.confetti = new ParticleSystem(600, false, 0);
-    scene.add(this.glow.points, this.smoke.points, this.confetti.points);
+    this.shrapnel = new ParticleSystem(600, false, 0);
+    scene.add(this.glow.points, this.smoke.points, this.shrapnel.points);
 
     this.rings = [];
     this.ringGeo = new THREE.RingGeometry(0.8, 1, 48);
@@ -169,9 +169,9 @@ export class Effects {
 
     this.debris = [];
     this.decals = [];
-    this.decalGeo = new THREE.CircleGeometry(0.42, 24);
+    this.decalGeo = new THREE.CircleGeometry(0.5, 24);
     this.decalGeo.rotateX(-Math.PI / 2);
-    this.decalMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2a, transparent: true, opacity: 0.35, depthWrite: false });
+    this.decalMat = new THREE.MeshBasicMaterial({ color: 0x0d0b09, transparent: true, opacity: 0.6, depthWrite: false });
 
     this.shake = 0;
     this.boxes = [];
@@ -186,7 +186,7 @@ export class Effects {
       scale = viewportHeight / ((camera.top - camera.bottom) / camera.zoom);
       persp = 0;
     }
-    for (const s of [this.glow, this.smoke, this.confetti]) {
+    for (const s of [this.glow, this.smoke, this.shrapnel]) {
       s.material.uniforms.uScale.value = scale;
       s.material.uniforms.uPersp.value = persp;
     }
@@ -194,135 +194,191 @@ export class Effects {
 
   // --- yayıcılar ---
 
+  // izli mermi (tracer) kuyruğu
   trail(x, y, z, color, size = 0.09) {
     this.glow.emit({
       x, y, z,
-      vx: rand(-0.05, 0.05), vy: rand(0, 0.08), vz: rand(-0.05, 0.05),
-      color, color1: [color[0] * 0.3, color[1] * 0.3, color[2] * 0.3],
-      size, size1: 0.01, life: 0.28, drag: 2,
+      vx: rand(-0.03, 0.03), vy: rand(0, 0.05), vz: rand(-0.03, 0.03),
+      color, color1: [color[0] * 0.25, color[1] * 0.12, color[2] * 0.08],
+      size, size1: 0.01, life: 0.34, drag: 2,
     });
   }
 
+  // metal sekme kıvılcımı
   sparks(x, y, z, nx, nz, color, count = 8) {
     for (let i = 0; i < count; i++) {
-      const a = Math.atan2(nz, nx) + rand(-1.2, 1.2);
-      const sp = rand(0.8, 2.6);
+      const a = Math.atan2(nz, nx) + rand(-1.1, 1.1);
+      const sp = rand(1.2, 3.4);
       this.glow.emit({
         x, y, z,
-        vx: Math.cos(a) * sp, vy: rand(0.2, 1.6), vz: Math.sin(a) * sp,
-        color: [4.5, 3.8, 2.4], color1: color,
-        size: rand(0.04, 0.07), size1: 0.005, life: rand(0.18, 0.38), gravity: 5, drag: 3, floor: true,
+        vx: Math.cos(a) * sp, vy: rand(0.2, 1.8), vz: Math.sin(a) * sp,
+        color: [6, 5, 3.2], color1: [1.6, 0.6, 0.15],
+        size: rand(0.03, 0.055), size1: 0.004, life: rand(0.18, 0.4), gravity: 7, drag: 2.5, floor: true,
       });
     }
-    this.glow.emit({ x, y, z, color, size: 0.3, size1: 0.02, life: 0.12, drag: 0 });
+    this.glow.emit({ x, y, z, color, size: 0.26, size1: 0.02, life: 0.1, drag: 0 });
+    this.smoke.emit({
+      x, y, z, vx: nx * 0.3, vy: 0.2, vz: nz * 0.3,
+      color: [0.24, 0.22, 0.2], color1: [0.16, 0.15, 0.14], size: 0.08, size1: 0.18, life: 0.5, drag: 2,
+    });
   }
 
   muzzle(x, y, z, angle, color) {
     const cx = Math.cos(angle);
     const cz = Math.sin(angle);
-    this.glow.emit({ x, y, z, color: [4.2, 3.4, 2.2], color1: color, size: 0.3, size1: 0.05, life: 0.1, drag: 0 });
-    for (let i = 0; i < 6; i++) {
-      const a = angle + rand(-0.5, 0.5);
-      const sp = rand(1, 3);
+    this.glow.emit({ x, y, z, color: [7, 4.6, 2], color1: color, size: 0.42, size1: 0.06, life: 0.09, drag: 0 });
+    this.glow.emit({ x: x + cx * 0.1, y, z: z + cz * 0.1, color: [6, 3, 1], color1: [1, 0.3, 0.05], size: 0.3, size1: 0.03, life: 0.07, drag: 0 });
+    for (let i = 0; i < 8; i++) {
+      const a = angle + rand(-0.45, 0.45);
+      const sp = rand(1.5, 4);
       this.glow.emit({
         x, y, z, vx: Math.cos(a) * sp, vy: rand(-0.2, 0.6), vz: Math.sin(a) * sp,
-        color: [4.5, 3.2, 1.6], color1: color, size: rand(0.05, 0.09), size1: 0.01, life: rand(0.1, 0.22), drag: 6,
+        color: [6, 3.6, 1.2], color1: [1.4, 0.4, 0.05], size: rand(0.04, 0.08), size1: 0.01, life: rand(0.08, 0.2), drag: 6,
       });
     }
-    for (let i = 0; i < 3; i++) {
+    // yana açılan barut dumanı
+    for (let i = 0; i < 5; i++) {
+      const side = (i % 2 ? 1 : -1) * rand(0.3, 1);
       this.smoke.emit({
         x: x + cx * 0.05, y, z: z + cz * 0.05,
-        vx: cx * rand(0.3, 0.8) + rand(-0.2, 0.2), vy: rand(0.2, 0.5), vz: cz * rand(0.3, 0.8) + rand(-0.2, 0.2),
-        color: [0.9, 0.88, 0.85], color1: [0.75, 0.73, 0.72], size: rand(0.08, 0.14), size1: 0.22, life: rand(0.35, 0.6), drag: 2.5,
+        vx: cx * rand(0.4, 1) - cz * side * 0.6, vy: rand(0.15, 0.4), vz: cz * rand(0.4, 1) + cx * side * 0.6,
+        color: [0.3, 0.29, 0.27], color1: [0.2, 0.19, 0.18], size: rand(0.1, 0.16), size1: rand(0.3, 0.42), life: rand(0.5, 0.9), drag: 2.4,
       });
     }
   }
 
+  // palet tozu + egzoz dumanı
   dust(x, z) {
     this.smoke.emit({
       x: x + rand(-0.08, 0.08), y: 0.04, z: z + rand(-0.08, 0.08),
-      vx: rand(-0.15, 0.15), vy: rand(0.15, 0.35), vz: rand(-0.15, 0.15),
-      color: [0.93, 0.85, 0.7], color1: [0.9, 0.84, 0.74], size: rand(0.08, 0.13), size1: 0.22, life: rand(0.45, 0.7), drag: 2,
+      vx: rand(-0.15, 0.15), vy: rand(0.12, 0.3), vz: rand(-0.15, 0.15),
+      color: [0.28, 0.2, 0.13], color1: [0.24, 0.18, 0.13], size: rand(0.08, 0.14), size1: 0.26, life: rand(0.5, 0.8), drag: 2,
+    });
+    if (Math.random() < 0.5)
+      this.smoke.emit({
+        x, y: 0.2, z, vx: rand(-0.05, 0.05), vy: rand(0.3, 0.5), vz: rand(-0.05, 0.05),
+        color: [0.03, 0.03, 0.03], color1: [0.1, 0.1, 0.1], size: 0.05, size1: 0.18, life: 0.7, drag: 1.5,
+      });
+  }
+
+  // havada süzülen kül ve kor
+  ash(cx, cz, w, h) {
+    if (Math.random() < 0.35) {
+      this.glow.emit({
+        x: cx + rand(-w, w), y: rand(0, 0.3), z: cz + rand(-h, h),
+        vx: rand(-0.1, 0.1), vy: rand(0.15, 0.35), vz: rand(-0.1, 0.1),
+        color: [5, 1.8, 0.4], color1: [0.8, 0.15, 0.02], size: rand(0.02, 0.035), size1: 0.005, life: rand(2, 3.5), drag: 0.2,
+      });
+    }
+    this.shrapnel.emit({
+      x: cx + rand(-w, w), y: rand(1, 2.2), z: cz + rand(-h, h),
+      vx: rand(-0.12, 0.12), vy: rand(-0.12, -0.05), vz: rand(-0.12, 0.12),
+      color: [0.06, 0.06, 0.055], color1: [0.12, 0.12, 0.11], size: rand(0.02, 0.035), size1: 0.02, life: rand(4, 6), drag: 0,
     });
   }
 
-  pollen(cx, cz, w, h) {
+  // enkaz yangını: alev dili + kara duman sütunu
+  fire(x, y, z, scale = 1) {
     this.glow.emit({
-      x: cx + rand(-w, w), y: rand(0.2, 1.2), z: cz + rand(-h, h),
-      vx: rand(-0.08, 0.08), vy: rand(0.02, 0.1), vz: rand(-0.08, 0.08),
-      color: [2.4, 2.2, 1.1], color1: [0.5, 0.6, 0.25], size: rand(0.03, 0.05), size1: 0.02, life: rand(3, 5), drag: 0,
+      x: x + rand(-0.08, 0.08) * scale, y, z: z + rand(-0.08, 0.08) * scale,
+      vx: rand(-0.05, 0.05), vy: rand(0.4, 0.8) * scale, vz: rand(-0.05, 0.05),
+      color: [4.5, 1.9, 0.4], color1: [0.7, 0.1, 0.02], size: rand(0.12, 0.2) * scale, size1: 0.02, life: rand(0.35, 0.6), drag: 1,
     });
+    if (Math.random() < 0.6) {
+      const g = rand(0.03, 0.06);
+      this.smoke.emit({
+        x: x + rand(-0.05, 0.05), y: y + 0.25 * scale, z: z + rand(-0.05, 0.05),
+        vx: rand(0.05, 0.2), vy: rand(0.5, 0.8), vz: rand(-0.05, 0.1),
+        color: [g, g * 0.95, g * 0.9], color1: [0.11, 0.105, 0.1], size: 0.2 * scale, size1: 0.7 * scale, life: rand(2, 3), drag: 0.4,
+      });
+    }
   }
 
+  // bariyer yere oturunca toz
+  impactDust(x, z, rot) {
+    const along = rot === 0;
+    for (let i = 0; i < 3; i++) {
+      const o = rand(-0.45, 0.45);
+      this.smoke.emit({
+        x: x + (along ? o : 0), y: 0.04, z: z + (along ? 0 : o),
+        vx: rand(-0.4, 0.4), vy: rand(0.1, 0.3), vz: rand(-0.4, 0.4),
+        color: [0.27, 0.21, 0.15], color1: [0.22, 0.18, 0.14], size: rand(0.12, 0.2), size1: 0.35, life: rand(0.5, 0.9), drag: 3,
+      });
+    }
+  }
+
+  // ikmal alındığında
   sparkle(x, y, z, color, count = 16) {
     for (let i = 0; i < count; i++) {
       const a = rand(0, Math.PI * 2);
       const sp = rand(0.4, 1.4);
       this.glow.emit({
         x, y, z, vx: Math.cos(a) * sp, vy: rand(0.5, 2), vz: Math.sin(a) * sp,
-        color: [color[0] * 3, color[1] * 3, color[2] * 3], color1: color, size: rand(0.05, 0.1), size1: 0.01,
-        life: rand(0.4, 0.8), gravity: 2, drag: 2,
+        color: [color[0] * 3, color[1] * 3, color[2] * 3], color1: color, size: rand(0.04, 0.08), size1: 0.01,
+        life: rand(0.3, 0.6), gravity: 3, drag: 2,
       });
     }
     this.ring(x, z, color, 0.7, 0.35);
   }
 
   explosion(x, z, tankColor) {
-    const tc = new THREE.Color(tankColor);
-    const tcol = [tc.r, tc.g, tc.b];
-    // ateş topu
-    for (let i = 0; i < 30; i++) {
+    // parlama çekirdeği
+    this.glow.emit({ x, y: 0.3, z, color: [4.5, 2.6, 1], color1: [1.2, 0.3, 0.05], size: 0.75, size1: 0.15, life: 0.14, drag: 0 });
+    // alev topu
+    for (let i = 0; i < 36; i++) {
       const a = rand(0, Math.PI * 2);
       const e = rand(0.1, 1.3);
-      const sp = rand(0.5, 2.6);
+      const sp = rand(0.6, 3);
       this.glow.emit({
         x, y: 0.25, z,
-        vx: Math.cos(a) * sp * Math.cos(e), vy: Math.sin(e) * sp + 0.4, vz: Math.sin(a) * sp * Math.cos(e),
-        color: [3.2, 1.8, 0.6], color1: [0.6, 0.12, 0.03], size: rand(0.12, 0.24), size1: 0.03,
-        life: rand(0.3, 0.6), drag: 3.5, gravity: -0.3,
+        vx: Math.cos(a) * sp * Math.cos(e), vy: Math.sin(e) * sp + 0.6, vz: Math.sin(a) * sp * Math.cos(e),
+        color: [2.6, 1.05, 0.25], color1: [0.5, 0.08, 0.01], size: rand(0.13, 0.26), size1: 0.03,
+        life: rand(0.35, 0.8), drag: 3.2, gravity: -0.5,
       });
     }
-    // kıvılcımlar
+    // kıvılcım ve korlar
+    for (let i = 0; i < 50; i++) {
+      const a = rand(0, Math.PI * 2);
+      const sp = rand(2, 7);
+      this.glow.emit({
+        x, y: 0.3, z, vx: Math.cos(a) * sp, vy: rand(1, 5.5), vz: Math.sin(a) * sp,
+        color: [6, 3.4, 1.2], color1: [1.4, 0.3, 0.05], size: rand(0.03, 0.06), size1: 0.008,
+        life: rand(0.6, 1.4), gravity: 9, drag: 1, floor: true,
+      });
+    }
+    // kara duman
+    for (let i = 0; i < 26; i++) {
+      const a = rand(0, Math.PI * 2);
+      const sp = rand(0.2, 1);
+      const g = rand(0.025, 0.06);
+      this.smoke.emit({
+        x: x + Math.cos(a) * 0.12, y: rand(0.2, 0.5), z: z + Math.sin(a) * 0.12,
+        vx: Math.cos(a) * sp, vy: rand(0.4, 1.1), vz: Math.sin(a) * sp,
+        color: [g, g * 0.95, g * 0.9], color1: [0.1, 0.095, 0.09], size: rand(0.28, 0.45), size1: rand(0.8, 1.2),
+        life: rand(1.6, 2.8), drag: 1.5,
+      });
+    }
+    // şarapnel (koyu metal parçaları)
+    const tc = new THREE.Color(tankColor);
+    const pal = [[0.12, 0.12, 0.11], [0.22, 0.21, 0.2], [tc.r * 0.6, tc.g * 0.6, tc.b * 0.6]];
     for (let i = 0; i < 40; i++) {
       const a = rand(0, Math.PI * 2);
-      const sp = rand(2, 6);
-      this.glow.emit({
-        x, y: 0.3, z, vx: Math.cos(a) * sp, vy: rand(1, 4.5), vz: Math.sin(a) * sp,
-        color: [4, 2.8, 1.2], color1: [1.2, 0.4, 0.1], size: rand(0.035, 0.06), size1: 0.01,
-        life: rand(0.5, 1.1), gravity: 9, drag: 1.2, floor: true,
+      const sp = rand(1.5, 4.5);
+      this.shrapnel.emit({
+        x, y: 0.35, z, vx: Math.cos(a) * sp, vy: rand(2, 5), vz: Math.sin(a) * sp,
+        color: pal[(Math.random() * pal.length) | 0], size: rand(0.03, 0.06), size1: 0.03,
+        life: rand(1.2, 2.2), gravity: 9, drag: 1.2, floor: true,
       });
     }
-    // duman
-    for (let i = 0; i < 18; i++) {
-      const a = rand(0, Math.PI * 2);
-      const sp = rand(0.2, 0.9);
-      const g = rand(0.28, 0.42);
-      this.smoke.emit({
-        x: x + Math.cos(a) * 0.1, y: rand(0.15, 0.4), z: z + Math.sin(a) * 0.1,
-        vx: Math.cos(a) * sp, vy: rand(0.3, 0.8), vz: Math.sin(a) * sp,
-        color: [g + 0.06, g + 0.03, g], color1: [0.62, 0.6, 0.6], size: rand(0.22, 0.38), size1: rand(0.5, 0.75),
-        life: rand(1.0, 1.8), drag: 1.8,
-      });
-    }
-    // cozy konfeti (tank renginde + pastel)
-    const pal = [tcol, [1, 0.85, 0.4], [1, 1, 1], [0.6, 0.9, 0.7]];
-    for (let i = 0; i < 60; i++) {
-      const a = rand(0, Math.PI * 2);
-      const sp = rand(1, 3.5);
-      const c = pal[(Math.random() * pal.length) | 0];
-      this.confetti.emit({
-        x, y: 0.4, z, vx: Math.cos(a) * sp, vy: rand(2, 5), vz: Math.sin(a) * sp,
-        color: c, size: rand(0.04, 0.07), size1: 0.04, life: rand(1.2, 2.2), gravity: 6, drag: 1.8, floor: true,
-      });
-    }
-    this.ring(x, z, [1.6, 1.1, 0.6], 1.8, 0.5);
-    this.ring(x, z, [tcol[0] * 1.2, tcol[1] * 1.2, tcol[2] * 1.2], 1.1, 0.7);
-    this.flash(x, 0.6, z, 0xffb070, 6, 0.5);
-    this.addShake(0.35);
+    this.ring(x, z, [3, 1.6, 0.6], 2.4, 0.45);
+    this.ring(x, z, [1.2, 0.9, 0.6], 1.4, 0.8);
+    this.flash(x, 0.6, z, 0xff8030, 8, 0.55);
+    this.addShake(0.5);
 
     const decal = new THREE.Mesh(this.decalGeo, this.decalMat.clone());
     decal.position.set(x, 0.006, z);
-    decal.scale.setScalar(rand(0.9, 1.2));
+    decal.scale.setScalar(rand(1, 1.3));
+    decal.rotation.y = rand(0, 6);
     decal.renderOrder = 1;
     this.scene.add(decal);
     this.decals.push(decal);
@@ -387,7 +443,7 @@ export class Effects {
   update(dt, time) {
     this.glow.update(dt);
     this.smoke.update(dt);
-    this.confetti.update(dt);
+    this.shrapnel.update(dt);
 
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
@@ -455,8 +511,12 @@ export class Effects {
       if (d.smokeT <= 0) {
         d.smokeT = 0.06;
         this.smoke.emit({
-          x: m.position.x, y: m.position.y, z: m.position.z, vy: 0.3,
-          color: [0.4, 0.38, 0.36], color1: [0.75, 0.73, 0.7], size: 0.1, size1: 0.3, life: 0.8, drag: 1,
+          x: m.position.x, y: m.position.y, z: m.position.z, vy: 0.35,
+          color: [0.03, 0.03, 0.03], color1: [0.1, 0.1, 0.095], size: 0.1, size1: 0.35, life: 1, drag: 1,
+        });
+        if (!d.settled) this.glow.emit({
+          x: m.position.x, y: m.position.y, z: m.position.z, vy: 0.2,
+          color: [4, 1.6, 0.3], color1: [0.6, 0.1, 0.02], size: 0.08, size1: 0.01, life: 0.25, drag: 1,
         });
       }
     }
@@ -478,6 +538,6 @@ export class Effects {
     this.clearRound();
     this.glow.clear();
     this.smoke.clear();
-    this.confetti.clear();
+    this.shrapnel.clear();
   }
 }

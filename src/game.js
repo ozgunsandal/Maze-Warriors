@@ -51,7 +51,7 @@ export class Game {
     this.guides = this.tanks.map(() => {
       const m = new THREE.InstancedMesh(
         new THREE.SphereGeometry(0.022, 6, 4),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 0.8, 1.6), transparent: true, opacity: 0.75, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 0.25, 0.3), transparent: true, opacity: 0.8, depthWrite: false }),
         260,
       );
       m.count = 0;
@@ -212,9 +212,9 @@ export class Game {
     // ambiyans
     this.pollenT -= dt;
     if (this.pollenT <= 0 && this.world.maze) {
-      this.pollenT = 0.25;
+      this.pollenT = 0.12;
       const m = this.world.maze;
-      this.effects.pollen(m.cols / 2, m.rows / 2, m.cols / 2 + 2, m.rows / 2 + 2);
+      this.effects.ash(m.cols / 2, m.rows / 2, m.cols / 2 + 2, m.rows / 2 + 2);
     }
     this.effects.update(sdt, this.time);
     this.stage.render(dt, this.time);
@@ -233,7 +233,7 @@ export class Game {
     if (this.countT <= 0) {
       this.state = 'playing';
       if (this.mode !== 'demo') {
-        this.ui.bigText('SAVAŞ!', 'go');
+        this.ui.bigText('ATEŞ!', 'go');
         this.sfx('go');
       }
     }
@@ -335,7 +335,7 @@ export class Game {
     this.bannerT = MATCH.bannerTime;
     if (this.mode !== 'demo') {
       this.ui.updateScores(this.tanks);
-      this.ui.banner(winner ? `${winner.name} raundu aldı!` : 'Berabere!', winner ? winner.color : null);
+      this.ui.banner(winner ? `${winner.name} muharebeyi kazandı` : 'Karşılıklı imha', winner ? winner.color : null);
       this.sfx('round');
     }
   }
@@ -633,7 +633,7 @@ export class Game {
     }
     if (this.mode !== 'demo') {
       const self = killer === tank;
-      this.ui.toast(self ? `${tank.name} kendi mermisine yakalandı! 😵` : `${killer.name} → ${tank.name} 💥`);
+      this.ui.toast(self ? `${tank.name} kendi sekmesiyle vuruldu` : `${killer.name} ▸ ${tank.name} imha edildi`, self ? 'warn' : 'kill');
     }
   }
 
@@ -653,13 +653,20 @@ export class Game {
           if (this.tanks.some((t) => Math.hypot(t.x - x, t.z - z) < 1.8)) continue;
           if (this.powerups.some((p) => Math.hypot(p.x - x, p.z - z) < 1)) continue;
           this.powerups.push(new PowerUp(PowerUp.randomType(), x, z, this.scene));
-          this.effects.sparkle(x, 0.3, z, [1, 1, 1], 10);
           break;
         }
       }
     }
     for (let i = this.powerups.length - 1; i >= 0; i--) {
       const p = this.powerups[i];
+      if (p.justLanded) {
+        p.justLanded = false;
+        this.effects.impactDust(p.x, p.z, 0);
+        this.effects.impactDust(p.x, p.z, 1);
+        this.effects.addShake(0.08);
+        this.sfx('drop');
+      }
+      if (!p.landed) continue;
       if (p.life <= 0) {
         this.effects.sparkle(p.x, 0.3, p.z, [0.8, 0.8, 0.8], 8);
         p.dispose();
@@ -683,7 +690,7 @@ export class Game {
     else if (type === 'rapid') tank.rapid = POWERUP.rapidTime;
     if (this.mode !== 'demo') {
       const d = POWER_TYPES[type];
-      this.ui.toast(`${tank.name}: ${d.icon} ${d.label}!`);
+      this.ui.toast(`${tank.name} ▸ ${d.label} ikmali alındı`, 'supply', d.color);
     }
   }
 }

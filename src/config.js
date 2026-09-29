@@ -56,10 +56,10 @@ export const MATCH = {
 };
 
 export const COLORS = {
-  p1: 0xff7a6b,
-  p2: 0x5ea8ff,
-  p1Bullet: [6.5, 2.6, 1.9],
-  p2Bullet: [1.9, 3.6, 7.5],
+  p1: 0xe8672c, // takım turuncusu (çöl kızılı kamuflaj)
+  p2: 0x9fbf3b, // takım zeytini (zeytin yeşili kamuflaj)
+  p1Bullet: [7.5, 2.8, 0.7], // turuncu iz mermisi
+  p2Bullet: [3.4, 7.0, 1.0], // yeşil iz mermisi
 };
 
 // Oyun zorluğu: maze boyutu + CPU zekâsı.

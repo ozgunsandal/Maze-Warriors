@@ -1,4 +1,4 @@
-// Web Audio ile üretilen ses efektleri ve hafif, cozy bir arka plan müziği. Ses dosyası yok.
+// Web Audio ile üretilen battle ses efektleri ve savaş davulu müziği. Ses dosyası yok.
 
 class AudioEngine {
   constructor() {
@@ -25,7 +25,7 @@ class AudioEngine {
       this.sfxBus = this.ctx.createGain();
       this.sfxBus.connect(this.master);
       this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.value = 0.22;
+      this.musicBus.gain.value = 0.2;
       this.musicBus.connect(this.master);
       const len = this.ctx.sampleRate;
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -64,7 +64,7 @@ class AudioEngine {
     o.stop(t + dur + 0.05);
   }
 
-  noise({ dur = 0.3, vol = 0.4, f0 = 2000, f1 = 200, q = 1, type = 'lowpass', when = 0 }) {
+  noise({ dur = 0.3, vol = 0.4, f0 = 2000, f1 = 200, q = 1, type = 'lowpass', when = 0, bus }) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + when;
     const src = this.ctx.createBufferSource();
@@ -78,7 +78,7 @@ class AudioEngine {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f).connect(g).connect(this.sfxBus);
+    src.connect(f).connect(g).connect(bus || this.sfxBus);
     src.start(t, Math.random() * 0.5);
     src.stop(t + dur + 0.05);
   }
@@ -87,90 +87,112 @@ class AudioEngine {
     if (!this.ctx || !this.sfxOn) return;
     const r = 0.94 + Math.random() * 0.12;
     switch (name) {
-      case 'shoot':
-        this.tone({ type: 'square', f0: 660 * r, f1: 180, dur: 0.1, vol: 0.12 });
-        this.noise({ dur: 0.08, vol: 0.15, f0: 4000, f1: 800 });
+      case 'shoot': // tank topu: çatlama + gövde gümbürtüsü
+        this.noise({ dur: 0.05, vol: 0.5, f0: 6000, f1: 1500, type: 'highpass' });
+        this.noise({ dur: 0.35, vol: 0.55, f0: 1400 * r, f1: 90 });
+        this.tone({ type: 'sine', f0: 130 * r, f1: 38, dur: 0.28, vol: 0.55 });
         break;
       case 'pellet':
-        this.noise({ dur: 0.22, vol: 0.45, f0: 3000, f1: 300 });
-        this.tone({ type: 'triangle', f0: 180, f1: 60, dur: 0.18, vol: 0.35 });
+        this.noise({ dur: 0.45, vol: 0.8, f0: 2600, f1: 120 });
+        this.tone({ type: 'sine', f0: 110, f1: 32, dur: 0.35, vol: 0.6 });
         break;
-      case 'bounce':
-        this.tone({ type: 'sine', f0: 1500 * r, f1: 900, dur: 0.06, vol: 0.06 });
+      case 'bounce': // metal sekme (ricochet)
+        this.tone({ type: 'sine', f0: 2600 * r, f1: 1500, dur: 0.12, vol: 0.07 });
+        this.tone({ type: 'sine', f0: 3900 * r, f1: 2600, dur: 0.08, vol: 0.04 });
+        this.noise({ dur: 0.04, vol: 0.12, f0: 5000, f1: 3000, type: 'bandpass', q: 3 });
         break;
       case 'laserCharge':
-        this.tone({ type: 'sawtooth', f0: 200, f1: 900, dur: 0.18, vol: 0.06 });
+        this.tone({ type: 'sawtooth', f0: 150, f1: 1200, dur: 0.2, vol: 0.06 });
         break;
       case 'laser':
-        this.tone({ type: 'sawtooth', f0: 1400, f1: 120, dur: 0.45, vol: 0.18 });
-        this.tone({ type: 'square', f0: 700, f1: 90, dur: 0.4, vol: 0.08 });
+        this.tone({ type: 'sawtooth', f0: 1800, f1: 90, dur: 0.5, vol: 0.2 });
+        this.tone({ type: 'square', f0: 900, f1: 60, dur: 0.45, vol: 0.1 });
+        this.noise({ dur: 0.3, vol: 0.3, f0: 8000, f1: 800, type: 'highpass' });
         break;
-      case 'explode':
-        this.noise({ dur: 0.9, vol: 0.9, f0: 1800, f1: 60 });
-        this.tone({ type: 'sine', f0: 140, f1: 35, dur: 0.6, vol: 0.7 });
-        this.tone({ type: 'triangle', f0: 90, f1: 30, dur: 0.8, vol: 0.4, when: 0.03 });
+      case 'explode': // ağır patlama: alçak gümbürtü + çıtırtılı kuyruk
+        this.noise({ dur: 1.6, vol: 1, f0: 900, f1: 35 });
+        this.noise({ dur: 0.25, vol: 0.6, f0: 4000, f1: 600 });
+        this.tone({ type: 'sine', f0: 90, f1: 24, dur: 1.1, vol: 0.9 });
+        this.tone({ type: 'triangle', f0: 60, f1: 20, dur: 1.3, vol: 0.5, when: 0.04 });
+        for (let i = 0; i < 6; i++)
+          this.noise({ dur: 0.06, vol: 0.12, f0: 3000, f1: 1200, type: 'bandpass', q: 2, when: 0.25 + Math.random() * 0.9 });
         break;
-      case 'pickup':
-        [523, 659, 784, 1047].forEach((f, i) =>
-          this.tone({ type: 'triangle', f0: f, dur: 0.14, vol: 0.18, when: i * 0.06 }));
+      case 'pickup': // mekanik şarjör sesi
+        this.noise({ dur: 0.04, vol: 0.35, f0: 2500, f1: 1800, type: 'bandpass', q: 4 });
+        this.noise({ dur: 0.05, vol: 0.4, f0: 1600, f1: 1200, type: 'bandpass', q: 4, when: 0.12 });
+        this.tone({ type: 'square', f0: 440, dur: 0.08, vol: 0.06, when: 0.2 });
+        this.tone({ type: 'square', f0: 660, dur: 0.1, vol: 0.06, when: 0.28 });
         break;
       case 'shieldHit':
-        this.tone({ type: 'sine', f0: 900, f1: 1800, dur: 0.12, vol: 0.15 });
+        this.tone({ type: 'sawtooth', f0: 700, f1: 1600, dur: 0.14, vol: 0.1 });
+        this.noise({ dur: 0.08, vol: 0.2, f0: 6000, f1: 2000, type: 'highpass' });
         break;
-      case 'tick':
-        this.tone({ type: 'triangle', f0: 660, dur: 0.12, vol: 0.2 });
+      case 'tick': // telsiz bip
+        this.tone({ type: 'square', f0: 1046, dur: 0.09, vol: 0.12 });
+        this.noise({ dur: 0.05, vol: 0.06, f0: 3000, f1: 2000, type: 'bandpass', q: 1 });
         break;
-      case 'go':
-        this.tone({ type: 'triangle', f0: 988, dur: 0.25, vol: 0.25 });
-        this.tone({ type: 'triangle', f0: 1319, dur: 0.3, vol: 0.18, when: 0.05 });
+      case 'go': // saldırı sireni
+        this.tone({ type: 'sawtooth', f0: 220, f1: 330, dur: 0.6, vol: 0.18, attack: 0.03 });
+        this.tone({ type: 'sawtooth', f0: 277, f1: 415, dur: 0.6, vol: 0.14, attack: 0.03 });
+        this.tone({ type: 'sine', f0: 70, f1: 40, dur: 0.4, vol: 0.5 });
         break;
-      case 'win':
-        [523, 659, 784, 659, 784, 1047].forEach((f, i) =>
-          this.tone({ type: 'triangle', f0: f, dur: 0.22, vol: 0.2, when: i * 0.11 }));
+      case 'win': // boru fanfarı
+        [392, 523, 659, 523, 659, 784].forEach((f, i) =>
+          this.tone({ type: 'sawtooth', f0: f, dur: i === 5 ? 0.6 : 0.2, vol: 0.12, attack: 0.02, when: i * 0.16 }));
+        [0, 0.48, 0.8].forEach((w) => this.tone({ type: 'sine', f0: 80, f1: 40, dur: 0.3, vol: 0.5, when: w }));
         break;
-      case 'round':
-        [659, 784, 988].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.2, vol: 0.18, when: i * 0.09 }));
+      case 'round': // trampet rulosu + vuruş
+        for (let i = 0; i < 8; i++) this.noise({ dur: 0.05, vol: 0.12 + i * 0.03, f0: 2200, f1: 1500, type: 'bandpass', q: 1.5, when: i * 0.045 });
+        this.tone({ type: 'sine', f0: 90, f1: 40, dur: 0.35, vol: 0.6, when: 0.38 });
+        this.noise({ dur: 0.25, vol: 0.4, f0: 3000, f1: 800, when: 0.38 });
         break;
       case 'click':
-        this.tone({ type: 'sine', f0: 880, f1: 660, dur: 0.06, vol: 0.12 });
+        this.noise({ dur: 0.03, vol: 0.3, f0: 2200, f1: 1800, type: 'bandpass', q: 5 });
         break;
-      case 'drop':
-        this.tone({ type: 'sine', f0: 320, f1: 140, dur: 0.12, vol: 0.12 });
+      case 'drop': // sandık yere çarpar
+        this.tone({ type: 'sine', f0: 120, f1: 45, dur: 0.2, vol: 0.4 });
+        this.noise({ dur: 0.18, vol: 0.3, f0: 1200, f1: 200 });
         break;
       case 'empty':
-        this.tone({ type: 'square', f0: 140, dur: 0.05, vol: 0.05 });
+        this.noise({ dur: 0.03, vol: 0.2, f0: 3000, f1: 2500, type: 'bandpass', q: 6 });
         break;
     }
   }
 
-  // Pentatonik, yumuşak pluck'lı basit bir döngü
+  // Savaş davulları (kick / trampet / tom) + re minör bas ostinatosu, ~112 BPM
   startMusic() {
     if (!this.ctx || this.musicTimer) return;
-    const scale = [0, 2, 4, 7, 9, 12, 14, 16];
-    const chords = [0, -3, 5, 3];
-    const base = 261.63;
-    const beat = 0.3;
+    const step = 60 / 112 / 4; // 16'lık
+    const D = 73.42; // Re2
+    const bass = [0, 0, 12, 0, 3, 0, 5, 3, 0, 0, 12, 0, 7, 5, 3, 2]; // yarım ton
+    const kick = new Set([0, 3, 6, 8, 11, 14]);
+    const snare = new Set([4, 12]);
     let next = this.ctx.currentTime + 0.1;
+    const bus = this.musicBus;
     const tick = () => {
       if (!this.ctx) return;
-      while (next < this.ctx.currentTime + 0.6) {
-        const bar = Math.floor(this.step / 8) % chords.length;
-        const root = chords[bar];
-        const s = this.step % 8;
+      while (next < this.ctx.currentTime + 0.5) {
+        const s = this.step % 16;
+        const bar = Math.floor(this.step / 16) % 4;
         const when = next - this.ctx.currentTime;
-        if (s === 0 || s === 4) {
-          this.tone({ type: 'sine', f0: base / 2 * Math.pow(2, root / 12), dur: beat * 3.5, vol: 0.35, attack: 0.03, when, bus: this.musicBus });
+        if (kick.has(s)) this.tone({ type: 'sine', f0: 110, f1: 38, dur: 0.22, vol: 0.9, when, bus });
+        if (snare.has(s)) {
+          this.noise({ dur: 0.16, vol: 0.45, f0: 2400, f1: 1200, type: 'bandpass', q: 0.8, when, bus });
+          this.tone({ type: 'triangle', f0: 200, f1: 150, dur: 0.08, vol: 0.3, when, bus });
         }
-        if (Math.random() < 0.7) {
-          const deg = scale[(Math.random() * scale.length) | 0];
-          const f = base * Math.pow(2, (root + deg) / 12);
-          this.tone({ type: 'triangle', f0: f, dur: beat * 1.6, vol: 0.14, attack: 0.01, when, bus: this.musicBus });
+        if (s % 2 === 0) this.noise({ dur: 0.03, vol: 0.05, f0: 8000, f1: 6000, type: 'highpass', when, bus });
+        // 4. ölçünün sonunda tom dolgusu
+        if (bar === 3 && s >= 12) this.tone({ type: 'sine', f0: 180 - (s - 12) * 25, f1: 70, dur: 0.15, vol: 0.55, when, bus });
+        if (s % 2 === 0) {
+          const semi = bass[(s / 2 + bar * 8) % 16];
+          this.tone({ type: 'sawtooth', f0: D * Math.pow(2, semi / 12), dur: step * 1.8, vol: 0.12, attack: 0.005, when, bus });
+          this.tone({ type: 'sine', f0: (D / 2) * Math.pow(2, semi / 12), dur: step * 1.8, vol: 0.25, when, bus });
         }
         this.step++;
-        next += beat;
+        next += step;
       }
     };
-    this.musicTimer = setInterval(tick, 150);
+    this.musicTimer = setInterval(tick, 100);
     tick();
   }
 

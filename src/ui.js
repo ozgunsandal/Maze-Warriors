@@ -61,10 +61,11 @@ export class UI {
   updateStatus(tanks) {
     tanks.forEach((t, i) => {
       const parts = [];
-      if (t.weapon) parts.push(`${POWER_TYPES[t.weapon].icon} ${POWER_TYPES[t.weapon].label}`);
-      if (t.shield > 0) parts.push(`🛡️ ${Math.ceil(t.shield)}`);
-      if (t.rapid > 0) parts.push(`🔥 ${Math.ceil(t.rapid)}`);
-      const html = parts.map((p) => `<span>${p}</span>`).join('');
+      const hex = (type) => `#${POWER_TYPES[type].color.toString(16).padStart(6, '0')}`;
+      if (t.weapon) parts.push([POWER_TYPES[t.weapon].label, hex(t.weapon)]);
+      if (t.shield > 0) parts.push([`Kalkan ${Math.ceil(t.shield)}`, hex('shield')]);
+      if (t.rapid > 0) parts.push([`Seri ${Math.ceil(t.rapid)}`, hex('rapid')]);
+      const html = parts.map(([p, c]) => `<span style="--c:${c}">${p}</span>`).join('');
       if (html !== this.statusCache[i]) {
         this.statusCache[i] = html;
         $(`#card-${i} .status`).innerHTML = html;
@@ -83,18 +84,19 @@ export class UI {
   banner(text, color) {
     const el = this.bannerEl;
     el.textContent = text;
-    el.style.setProperty('--banner', color != null ? `#${color.toString(16).padStart(6, '0')}` : '#6d6589');
+    el.style.setProperty('--banner', color != null ? `#${color.toString(16).padStart(6, '0')}` : '#c9b98a');
     el.classList.add('show');
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => el.classList.remove('show'), MATCH.bannerTime * 1000 - 250);
   }
 
-  toast(text) {
+  toast(text, kind = '', color = null) {
     const el = document.createElement('div');
-    el.className = 'toast';
+    el.className = `toast ${kind}`;
+    if (color != null) el.style.setProperty('--c', `#${color.toString(16).padStart(6, '0')}`);
     el.textContent = text;
     this.toasts.appendChild(el);
-    setTimeout(() => el.remove(), 2400);
+    setTimeout(() => el.remove(), 2600);
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
   }
 
@@ -104,9 +106,11 @@ export class UI {
 
   showMatchEnd(champ, tanks, mode) {
     const you = mode === 'cpu';
-    let text = `${champ.name} kazandı!`;
-    if (you) text = champ.index === 0 ? 'Kazandın! 🎉' : 'CPU kazandı… 🥲';
+    const defeat = you && champ.index !== 0;
+    let text = `${champ.name} zaferi aldı`;
+    if (you) text = defeat ? 'YENİLGİ' : 'ZAFER';
     $('#winner-text').textContent = text;
+    this.matchEnd.classList.toggle('defeat', defeat);
     $('#final-score').innerHTML = `<span class="s0">${tanks[0].score}</span> – <span class="s1">${tanks[1].score}</span>`;
     this.show(this.matchEnd, true);
     this.touch.classList.add('hidden');
@@ -179,11 +183,11 @@ export class UI {
     document.body.classList.toggle('has-pad', pads.length > 0);
     if (!el) return;
     if (!pads.length) {
-      el.textContent = '🎮 Gamepad desteklenir — bağlayıp bir tuşa basın';
+      el.textContent = 'Gamepad desteklenir — bağlayıp bir tuşa basın';
       el.classList.remove('on');
     } else {
       const names = pads.map((p) => p.id.replace(/\s*\(.*$/, '').slice(0, 40) || 'Gamepad');
-      el.textContent = `🎮 ${pads.length} gamepad bağlı: ${names.join(', ')}`;
+      el.textContent = `● ${pads.length} gamepad bağlı: ${names.join(', ')}`;
       el.classList.add('on');
     }
   }

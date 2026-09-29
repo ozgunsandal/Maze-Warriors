@@ -136,9 +136,9 @@ input.onKey = (e) => {
 let padCount = 0;
 input.gamepads.onChange = (pads) => {
   ui.setPadStatus(pads);
-  if (pads.length > padCount) ui.toast('🎮 Gamepad bağlandı');
+  if (pads.length > padCount) ui.toast('Gamepad bağlandı', 'supply');
   else if (pads.length < padCount) {
-    ui.toast('🎮 Gamepad ayrıldı');
+    ui.toast('Gamepad bağlantısı koptu', 'warn');
     if (game.mode !== 'demo' && game.state !== 'matchOver') setPaused(true);
   }
   padCount = pads.length;
