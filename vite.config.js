@@ -6,6 +6,14 @@ import { defineConfig } from 'vite';
 //   npm run build:y8   → Y8 SDK'sı                                        → dist-y8/
 const PORTALS = ['gd', 'y8'];
 
+// Portal build'lerinde bulunmaması gereken, dışarı giden bağlantı izleri
+const FORBIDDEN = [
+  { re: /happykidgames/i, why: 'More Games adresi' },
+  { re: /more-?games/i, why: 'More Games butonu' },
+  { re: /<a\s[^>]*href=["']https?:/i, why: 'dış bağlantı (<a href>)' },
+  { re: /window\.open\s*\(/, why: 'window.open' },
+];
+
 export default defineConfig(({ mode }) => {
   const portal = PORTALS.includes(mode) ? mode : 'none';
   return {
@@ -20,11 +28,17 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       {
-        // Portallar oyun içinde dış bağlantıya izin vermez: "More Games" bağlantılarını HTML'den çıkar
-        name: 'strip-more-games',
-        transformIndexHtml(html) {
-          if (portal === 'none') return html;
-          return html.replace(/\s*<!-- more-games -->[\s\S]*?<!-- \/more-games -->/g, '');
+        // Güvenlik ağı: portal build'inde dışarı giden bağlantı izi kalırsa build'i durdur
+        name: 'no-outgoing-links',
+        apply: 'build',
+        generateBundle(_, bundle) {
+          if (portal === 'none') return;
+          for (const [file, out] of Object.entries(bundle)) {
+            const code = out.type === 'chunk' ? out.code : String(out.source);
+            for (const f of FORBIDDEN) {
+              if (f.re.test(code)) this.error(`[${portal}] ${file} içinde ${f.why} bulundu: portal build'i dış bağlantı içeremez.`);
+            }
+          }
         },
       },
     ],

@@ -1,0 +1,26 @@
+/* "More Games" butonları — yalnızca kendi site build'inde yüklenir */
+.more-games {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  text-decoration: none;
+  color: var(--khaki);
+}
+
+.more-games svg {
+  color: var(--hazard);
+}
+
+.small-panel .more-games {
+  margin-top: 0;
+}
+
+.more-games-icon {
+  text-decoration: none;
+}
+
+.more-games-icon svg {
+  color: var(--hazard);
+}

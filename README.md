@@ -53,7 +53,8 @@ npm run dev:y8      # Y8 SDK'sıyla yerel geliştirme
   - Reklamlar yalnızca kullanıcı tıklamasıyla, oyun oynanmıyorken çağrılır. Reklam sıklığını SDK'lar kendisi sınırlar (GD bu oyun için midroll aralığını 120 sn olarak döndürüyor, Y8 yaklaşık 180 sn).
 - **Reklam sırasında:** Oyun döngüsü tamamen durur. Ses bağlamı askıya alınır, kullanıcı reklama tıklasa bile ses açılmaz. Klavye ve gamepad yok sayılır.
 - **Reklam gelmezse** (engelleyici, frekans sınırı, dolgu yok, SDK hatası) oyun beklemeden devam eder. Reklam 8 sn içinde başlamazsa da devam edilir.
-- **Portal build'lerinde "More Games" bağlantıları HTML'den çıkarılır**, çünkü portallar oyun içi dış bağlantıya izin vermez. Kendi sitemizin build'inde kalır.
+- **Portal build'lerinde "More Games" yoktur.** GD ve Y8 oyun içinde dışarı giden bağlantıya izin vermez. Butonlar, metinleri ve stilleri [src/moregames.js](src/moregames.js) modülündedir. Bu modül yalnızca kendi site build'inde dinamik olarak yüklenir, portal build'lerine hiçbir izi girmez.
+- **Güvenlik kontrolü:** Portal build'inde happykidgames adresi, "more games" izi, `<a href="http…">` ya da `window.open` kalırsa build hata verip durur (`vite.config.js` → `no-outgoing-links`).
 - **Yollar göreli** (`base: './'`), çünkü portallar oyunu bir alt klasörden sunar.
 
 ### GD'ye yükledikten sonra
@@ -142,6 +143,7 @@ npm run sim -- hard 40   # CPU'ya karşı CPU headless simülasyon (AI ayarı i�
 | `src/skins.js` | 11 tank tasarımı, ortak model üreticisi, tanka özel süsler/animasyonlar/efektler |
 | `src/garage.js` | Hangar paneli, 3D döndürülebilir önizleme, ödüllü reklamla kilit açma, yerel kayıt |
 | `src/ads.js` | Portal reklam katmanı: GD ve Y8 SDK yükleme, preroll/midroll, oyunu durdurma ve susturma |
-| `vite.config.js` | Göreli yollar, portal modları (`gd`, `y8`), portal build'lerinde dış bağlantıları çıkarma |
+| `vite.config.js` | Göreli yollar, portal modları (`gd`, `y8`), portal build'lerinde dış bağlantı kontrolü |
+| `src/moregames.js` | "More Games" butonları; yalnızca kendi site build'inde yüklenir |
 | `src/quiet.js` | Three.js konsol çıktısını susturur (hatalar yalnızca geliştirme modunda) |
 | `index.html` | Satır içi yükleme ekranı (logo + ilerleme çubuğu), menü ve HUD iskeleti |

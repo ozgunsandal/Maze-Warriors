@@ -152,12 +152,9 @@ document.getElementById('garage-btn').addEventListener('click', () => {
 refreshGarageBtn();
 
 // ---------- More Games ----------
-document.querySelectorAll('a.more-games, #more-games-hud').forEach((a) =>
-  a.addEventListener('click', () => {
-    audio.play('click');
-    a.blur();
-  }),
-);
+// Yalnızca kendi site build'inde. Portal build'lerinde bu dal derleme sırasında silinir,
+// modül (işaretleme, metin, stil, adres) bundle'a hiç girmez: GD/Y8 dış bağlantıya izin vermez.
+if (import.meta.env.VITE_PORTAL === 'none') import('./moregames.js').then((m) => m.initMoreGames());
 
 // ---------- dil ----------
 ui.buildLangMenu((code) => {
