@@ -12,6 +12,7 @@ const FORBIDDEN = [
   { re: /more-?games/i, why: 'More Games butonu' },
   { re: /<a\s[^>]*href=["']https?:/i, why: 'dış bağlantı (<a href>)' },
   { re: /window\.open\s*\(/, why: 'window.open' },
+  { re: /fonts\.(googleapis|gstatic)\.com/, why: 'Google Fonts (yazı tipleri oyuna gömülü olmalı)' },
 ];
 
 export default defineConfig(({ mode }) => {

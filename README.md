@@ -54,7 +54,8 @@ npm run dev:y8      # Y8 SDK'sıyla yerel geliştirme
 - **Reklam sırasında:** Oyun döngüsü tamamen durur. Ses bağlamı askıya alınır, kullanıcı reklama tıklasa bile ses açılmaz. Klavye ve gamepad yok sayılır.
 - **Reklam gelmezse** (engelleyici, frekans sınırı, dolgu yok, SDK hatası) oyun beklemeden devam eder. Reklam 8 sn içinde başlamazsa da devam edilir.
 - **Portal build'lerinde "More Games" yoktur.** GD ve Y8 oyun içinde dışarı giden bağlantıya izin vermez. Butonlar, metinleri ve stilleri [src/moregames.js](src/moregames.js) modülündedir. Bu modül yalnızca kendi site build'inde dinamik olarak yüklenir, portal build'lerine hiçbir izi girmez.
-- **Güvenlik kontrolü:** Portal build'inde happykidgames adresi, "more games" izi, `<a href="http…">` ya da `window.open` kalırsa build hata verip durur (`vite.config.js` → `no-outgoing-links`).
+- **Yazı tipleri oyuna gömülüdür** ([src/fonts.css](src/fonts.css), [src/fonts/](src/fonts)). Google Fonts'a istek yapılmaz, oyun çevrimdışı da doğru yazı tipiyle açılır. Harf aralığına göre bölünmüştür: yalnızca ekrandaki dilin dosyası indirilir (16 dosya, toplam ~300 KB). Lisanslar [src/fonts/LICENSES.md](src/fonts/LICENSES.md) dosyasındadır (SIL OFL 1.1).
+- **Güvenlik kontrolü:** Portal build'inde happykidgames adresi, "more games" izi, `<a href="http…">` `window.open` ya da Google Fonts adresi kalırsa build hata verip durur (`vite.config.js` → `no-outgoing-links`).
 - **Yollar göreli** (`base: './'`), çünkü portallar oyunu bir alt klasörden sunar.
 
 ### GD'ye yükledikten sonra

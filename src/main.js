@@ -1,5 +1,6 @@
 // Giriş noktası: sahne, arayüz ve oyun döngüsünü bağlar.
 import './quiet.js';
+import './fonts.css';
 import './style.css';
 import { IS_TOUCH } from './config.js';
 import { Stage } from './stage.js';
