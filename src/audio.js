@@ -1,4 +1,5 @@
 // Web Audio ile üretilen battle ses efektleri ve savaş davulu müziği. Ses dosyası yok.
+import { store } from './store.js';
 
 class AudioEngine {
   constructor() {
@@ -7,11 +8,19 @@ class AudioEngine {
     this.musicOn = true;
     this.musicTimer = null;
     this.step = 0;
-    this.adMuted = false; // reklam sırasında ses tamamen kapalı
-    try {
-      this.sfxOn = localStorage.getItem('mw.sfx') !== '0';
-      this.musicOn = localStorage.getItem('mw.music') !== '0';
-    } catch { /* depolama yok */ }
+    // Sesi zorla kapatan nedenler: 'ad' (reklam), 'hidden' (sekme gizli), 'platform' (portal isteği).
+    // Biri bile varsa ses bağlamı askıda kalır; kullanıcı tıklaması sesi geri açamaz.
+    this.mutedBy = new Set();
+  }
+
+  // Kayıtlı ses tercihlerini okur (store.init() sonrasında çağrılır)
+  loadPrefs() {
+    this.sfxOn = store.get('mw.sfx') !== '0';
+    this.musicOn = store.get('mw.music') !== '0';
+    if (this.ctx) {
+      if (this.musicOn) this.startMusic();
+      else this.stopMusic();
+    }
   }
 
   unlock() {
@@ -34,32 +43,47 @@ class AudioEngine {
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       if (this.musicOn) this.startMusic();
     }
-    // reklam oynarken kullanıcı tıklaması sesi geri açmasın
-    if (this.adMuted) {
+    // reklam / gizli sekme / platform sessizliği sürerken kullanıcı tıklaması sesi geri açmasın
+    if (this.mutedBy.size) {
       if (this.ctx.state === 'running') this.ctx.suspend();
       return;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
 
-  // Reklam başlarken/bitince: ses bağlamını askıya al / devam ettir (müzik zamanlaması da durur)
-  setAdMute(on) {
-    this.adMuted = on;
+  // reason: 'ad' | 'hidden' | 'platform'. Ses bağlamını askıya alır / devam ettirir (müzik zamanlaması da durur)
+  setMuted(reason, on) {
+    if (on) this.mutedBy.add(reason);
+    else this.mutedBy.delete(reason);
     if (!this.ctx) return;
-    if (on) this.ctx.suspend();
+    if (this.mutedBy.size) this.ctx.suspend();
     else this.ctx.resume();
+  }
+
+  setAdMute(on) {
+    this.setMuted('ad', on);
   }
 
   setSfx(on) {
     this.sfxOn = on;
-    try { localStorage.setItem('mw.sfx', on ? '1' : '0'); } catch { /* */ }
+    store.set('mw.sfx', on ? '1' : '0');
   }
 
   setMusic(on) {
     this.musicOn = on;
-    try { localStorage.setItem('mw.music', on ? '1' : '0'); } catch { /* */ }
+    store.set('mw.music', on ? '1' : '0');
     if (on) this.startMusic();
     else this.stopMusic();
+  }
+
+  // Ana menüdeki tek ses düğmesi: efekt ve müziği birlikte açar/kapatır
+  get anyOn() {
+    return this.sfxOn || this.musicOn;
+  }
+
+  setAll(on) {
+    this.setSfx(on);
+    this.setMusic(on);
   }
 
   // lp: isteğe bağlı alçak geçiren filtre frekansı (testere/kare dalgayı kalınlaştırır)

@@ -12,31 +12,50 @@ import { initLang, setLang, onLangChange, t } from './i18n.js';
 import { ads } from './ads.js';
 import { Garage, inventory } from './garage.js';
 import { SKINS, SKIN_MAP } from './skins.js';
+import { store } from './store.js';
 
 // yükleme ekranı: modüller ve CSS yüklendi
 const boot = window.__boot || { set() {}, finish() {} };
-boot.set(0.55);
+boot.set(0.45);
 
 if (IS_TOUCH) document.body.classList.add('touch');
+document.documentElement.classList.add(`portal-${ads.portal}`);
+
+// Portal SDK'sı (GD / Y8 / Playgama). Reklam ya da platform duraklatması boyunca oyun durur, ses kapanır.
+// Playgama'da Bridge başlatılana kadar beklenir: kayıtlar Bridge storage'dan okunur.
+let lastFrame = performance.now();
+let gameBuilt = false;
+const bridge = await ads.init({
+  onPause() {
+    audio.setMuted('ad', true);
+  },
+  onResume() {
+    audio.setMuted('ad', false);
+    lastFrame = performance.now(); // reklam süresi oyuna büyük bir dt olarak yansımasın
+  },
+  onPlatformAudio(enabled) {
+    audio.setMuted('platform', !enabled);
+  },
+  onPlatformPause(paused) {
+    audio.setMuted('platform-pause', paused);
+    if (paused && gameBuilt) setPaused(true); // maç sürüyorsa ateşkes menüsü açılsın
+    if (!paused) lastFrame = performance.now();
+  },
+});
+
+// Kayıtlar okunduktan sonra dil, ses tercihleri ve Hangar ilerlemesi yüklenir
+await store.init(bridge);
+audio.loadPrefs();
+inventory.reload();
 initLang();
+boot.set(0.55);
 
 const stage = new Stage(document.getElementById('app'));
 const ui = new UI();
 const input = new Input();
 const game = new Game(stage, ui, input);
+gameBuilt = true;
 boot.set(0.7);
-
-// Portal reklam SDK'sı (GD / Y8): oyun yüklenirken yüklenir. Reklam boyunca oyun durur, ses kapanır.
-let lastFrame = performance.now();
-ads.init({
-  onPause() {
-    audio.setAdMute(true);
-  },
-  onResume() {
-    audio.setAdMute(false);
-    lastFrame = performance.now(); // reklam süresi oyuna büyük bir dt olarak yansımasın
-  },
-});
 
 // yazı tipleri (en fazla 3 sn beklenir) + ilk kare çizilince yükleme ekranı kapanır
 let fontsReady = false;
@@ -48,7 +67,7 @@ let booted = false;
 
 const settings = { mode: 'cpu', difficulty: 'medium', view: '3d' };
 try {
-  Object.assign(settings, JSON.parse(localStorage.getItem('mw.settings') || '{}'));
+  Object.assign(settings, JSON.parse(store.get('mw.settings') || '{}'));
 } catch { /* yok say */ }
 if (IS_TOUCH) settings.mode = 'cpu';
 
@@ -78,7 +97,7 @@ if (IS_TOUCH) {
 }
 
 function save() {
-  try { localStorage.setItem('mw.settings', JSON.stringify(settings)); } catch { /* */ }
+  store.set('mw.settings', JSON.stringify(settings));
 }
 
 function startMatch() {
@@ -203,12 +222,23 @@ document.querySelectorAll('[data-action]').forEach((b) =>
 
 const sfxBtn = document.getElementById('sfx-toggle');
 const musicBtn = document.getElementById('music-toggle');
+const soundBtn = document.getElementById('sound-btn');
 const syncToggles = () => {
   sfxBtn.classList.toggle('on', audio.sfxOn);
   musicBtn.classList.toggle('on', audio.musicOn);
+  soundBtn.classList.toggle('off', !audio.anyOn);
+  soundBtn.setAttribute('aria-pressed', String(audio.anyOn));
 };
 sfxBtn.addEventListener('click', () => { audio.setSfx(!audio.sfxOn); syncToggles(); });
 musicBtn.addEventListener('click', () => { audio.unlock(); audio.setMusic(!audio.musicOn); syncToggles(); });
+// Ana menüdeki ses düğmesi: efekt + müzik birlikte açılır/kapanır
+soundBtn.addEventListener('click', () => {
+  audio.unlock();
+  const on = !audio.anyOn;
+  audio.setAll(on);
+  if (on) audio.play('click');
+  syncToggles();
+});
 syncToggles();
 
 input.onKey = (e) => {
@@ -282,8 +312,11 @@ input.gamepads.onAction = (action) => {
 
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 document.addEventListener('visibilitychange', () => {
+  // gizli sekmede ses çalmaz (menüde de); maç sürüyorsa ateşkes menüsü açılır
+  audio.setMuted('hidden', document.hidden);
   if (document.hidden && game.mode !== 'demo' && game.state !== 'matchOver') setPaused(true);
 });
+audio.setMuted('hidden', document.hidden); // arka plan sekmesinde açılırsa
 
 // ---------- döngü ----------
 startDemo();
@@ -305,6 +338,7 @@ function frame(now) {
   if (!booted && fontsReady) {
     booted = true;
     boot.finish();
+    ads.gameReady(); // Playgama: ilk oynanabilir kare hazır
     // menüdeki Hangar butonunun tank görseli için önizlemeyi boşta hazırla
     setTimeout(() => {
       garage.ensurePreview();

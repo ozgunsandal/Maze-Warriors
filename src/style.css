@@ -879,6 +879,45 @@ kbd {
   filter: brightness(1.25);
 }
 
+/* ---------- menü üst düğmeleri: ses + dil ---------- */
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sound-btn {
+  padding: 3px 8px;
+}
+
+.sound-btn .snd-off,
+.sound-btn.off .snd-on {
+  display: none;
+}
+
+.sound-btn.off .snd-off {
+  display: inline;
+}
+
+.sound-btn.off {
+  color: var(--alert);
+}
+
+/* Playgama: masaüstünde oyun alanı en fazla 2:1 (çok geniş ekranlarda kenar boşluğu) */
+@media (min-aspect-ratio: 2/1) and (pointer: fine) {
+  html.portal-playgama {
+    background: #0b0a07;
+  }
+
+  html.portal-playgama body {
+    position: relative;
+    max-width: 200vh;
+    margin: 0 auto;
+    /* sabit konumlu katmanlar (oyun, menüler, HUD) bu kutuya göre yerleşir */
+    transform: translateZ(0);
+  }
+}
+
 /* ---------- dil seçici ---------- */
 .menu-top {
   align-items: center;

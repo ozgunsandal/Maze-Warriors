@@ -33,17 +33,19 @@ Menüdeki **Hangar** butonu tank seçim panelini açar. 1 ücretsiz ve 10 kilitl
 - **Yerel test:** Geliştirme modunda `http://localhost:5173/?ads=mock` sahte reklam gösterir. Kilit açma akışı SDK olmadan denenebilir. Bu kod üretim build'lerine girmez.
 - **Tasarımlar** [src/skins.js](src/skins.js), **dokular** [src/art.js](src/art.js), **panel** [src/garage.js](src/garage.js) dosyasındadır.
 
-## Portallar ve reklamlar (GameDistribution, Y8)
+## Portallar ve reklamlar (GameDistribution, Y8, Playgama)
 
 Her portal kendi SDK'sıyla ayrı derlenir. Build yalnızca o portalın SDK'sını içerir.
 
 ```bash
 npm run build:gd    # GameDistribution → dist-gd/  (zip'leyip GD'ye yükle)
 npm run build:y8    # Y8               → dist-y8/  (zip'leyip Y8'e yükle)
+npm run build:playgama # Playgama Bridge → dist-playgama/
 npm run build       # kendi sitemiz, reklamsız → dist/
-npm run build:all   # üçü birden
+npm run build:all   # dördü birden
 npm run dev:gd      # GD SDK'sıyla yerel geliştirme
 npm run dev:y8      # Y8 SDK'sıyla yerel geliştirme
+npm run dev:playgama # Bridge'in "mock" platformuyla yerel geliştirme
 ```
 
 - **Kimlikler** [src/ads.js](src/ads.js) dosyasındadır: GD oyun kimliği, Y8 App ID ve Y8 Game ID.
@@ -61,6 +63,19 @@ npm run dev:y8      # Y8 SDK'sıyla yerel geliştirme
 ### GD'ye yükledikten sonra
 
 GD, SDK entegrasyonunu doğrulamak için yükleme panelindeki iframe içinde bir preroll reklamının **sonuna kadar izlenmesini** ister. Upload sekmesinde oyunu iframe'de açıp Deploy'a bas ve reklamı atlamadan izle, sonra "Request Activation" butonuna tıkla. Yerelde test reklamı görmek için tarayıcı konsolunda `gdsdk.openConsole()` çalıştırıp açılan araç çubuğundaki "Demo VAST tag" butonuna bas (kapatmak için localStorage'ı temizle).
+
+### Playgama
+
+Playgama Bridge SDK v2 kullanılır. Bridge betiği build sırasında `index.html`'e eklenir, `playgama-bridge-config.json` (varsayılanlarla `{}`) yanına konur. Bridge oyunu Playgama'nın yanı sıra ortak platformlara (Yandex, VK, CrazyGames, Facebook vb.) da dağıtır.
+
+- **Açılış:** `bridge.initialize()` → kayıtlar Bridge storage'dan okunur → ilk kare çizilince `game_ready` gönderilir (Bridge'in kendi yükleme logosu o zaman kalkar).
+- **Kayıtlar:** Playgama doğrudan `localStorage` kullanımını yasaklar. Tüm kayıtlar (dil, ayarlar, ses tercihleri, Hangar ilerlemesi) [src/store.js](src/store.js) üzerinden geçer: Playgama'da Bridge storage, diğer build'lerde localStorage.
+- **Reklamlar:** Oyun başında reklam yok (Deploy reklamsız). Geçiş reklamı yalnızca molalarda: "Tekrar savaş", "Yeniden konuşlan", "Karargâha dön". Aralığı Bridge sınırlar (en az 60 sn); erken çağrı `failed` döner ve oyun beklemeden devam eder. Ödüllü reklamda ödül yalnızca `rewarded` durumunda verilir.
+- **Platform olayları:** `AUDIO_STATE_CHANGED` sesi kapatır/açar, `PAUSE_STATE_CHANGED` oyunu durdurur ve maç sürüyorsa ateşkes menüsünü açar.
+- **Ses düğmesi:** Ana menüde, dil düğmesinin yanında (tüm build'lerde). Sekme gizlenince ses her build'de susturulur.
+- **Geniş ekran:** Masaüstünde oyun alanı en fazla 2:1 olur; daha geniş ekranlarda iki yanda koyu boşluk kalır (yalnızca Playgama build'i).
+- **Dil:** Oyun Playgama'da da İngilizce açılır, `platform.language` kullanılmaz (bilinçli karar). Kontrol listesi cihaz dilini önerir; VK ve Yandex gibi ortak platformlar Rusça varsayılan isteyebilir.
+- **Yükleme:** `dist-playgama/` içeriği zip'lenir (`index.html` zip'in kökünde). Oyun Playgama Developer panelinden yüklenir; yerelde Bridge "mock" platformda çalışır, reklamlar desteklenmez görünür ve Hangar tankları açık gelir.
 
 ### Y8 notu
 
@@ -143,7 +158,8 @@ npm run sim -- hard 40   # CPU'ya karşı CPU headless simülasyon (AI ayarı i�
 | `src/i18n.js` | 7 dil çevirileri, dil seçimi ve kaydı, DOM'a uygulama |
 | `src/skins.js` | 11 tank tasarımı, ortak model üreticisi, tanka özel süsler/animasyonlar/efektler |
 | `src/garage.js` | Hangar paneli, 3D döndürülebilir önizleme, ödüllü reklamla kilit açma, yerel kayıt |
-| `src/ads.js` | Portal reklam katmanı: GD ve Y8 SDK yükleme, preroll/midroll, oyunu durdurma ve susturma |
+| `src/ads.js` | Portal reklam katmanı: GD, Y8 ve Playgama Bridge SDK yükleme, preroll/midroll, ödüllü reklam, oyunu durdurma ve susturma |
+| `src/store.js` | Kalıcı kayıtlar: localStorage ya da Playgama Bridge storage (açılışta belleğe alınır, yazmalar toplu gönderilir) |
 | `vite.config.js` | Göreli yollar, portal modları (`gd`, `y8`), portal build'lerinde dış bağlantı kontrolü |
 | `src/moregames.js` | "More Games" butonları; yalnızca kendi site build'inde yüklenir |
 | `src/quiet.js` | Three.js konsol çıktısını susturur (hatalar yalnızca geliştirme modunda) |

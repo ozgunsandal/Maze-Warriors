@@ -4,7 +4,14 @@ import { defineConfig } from 'vite';
 //   npm run build      → kendi sitemiz (reklamsız, "More Games" var)      → dist/
 //   npm run build:gd   → GameDistribution SDK'sı                          → dist-gd/
 //   npm run build:y8   → Y8 SDK'sı                                        → dist-y8/
-const PORTALS = ['gd', 'y8'];
+//   npm run build:playgama → Playgama Bridge SDK'sı                       → dist-playgama/
+const PORTALS = ['gd', 'y8', 'playgama'];
+
+// Playgama Bridge: platform tarafından istenen tek dış kaynak; index.html'de oyundan önce yüklenir
+const PLAYGAMA_BRIDGE_URL = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js';
+// Bridge index.html'in yanında bu dosyayı arar (yoksa konsola hata yazar). Varsayılanlar yeterli.
+const PLAYGAMA_CONFIG = 'playgama-bridge-config.json';
+const PLAYGAMA_CONFIG_BODY = '{}\n';
 
 // Portal build'lerinde bulunmaması gereken, dışarı giden bağlantı izleri
 const FORBIDDEN = [
@@ -28,6 +35,26 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
     },
     plugins: [
+      {
+        // Playgama: Bridge betiğini <head>'e ekle, yapılandırma dosyasını yanına koy
+        name: 'playgama-bridge',
+        transformIndexHtml() {
+          if (portal !== 'playgama') return;
+          return [{ tag: 'script', attrs: { src: PLAYGAMA_BRIDGE_URL }, injectTo: 'head' }];
+        },
+        configureServer(server) {
+          if (portal !== 'playgama') return;
+          server.middlewares.use((req, res, next) => {
+            if (!req.url?.split('?')[0].endsWith(`/${PLAYGAMA_CONFIG}`)) return next();
+            res.setHeader('Content-Type', 'application/json');
+            res.end(PLAYGAMA_CONFIG_BODY);
+          });
+        },
+        generateBundle() {
+          if (portal !== 'playgama') return;
+          this.emitFile({ type: 'asset', fileName: PLAYGAMA_CONFIG, source: PLAYGAMA_CONFIG_BODY });
+        },
+      },
       {
         // Güvenlik ağı: portal build'inde dışarı giden bağlantı izi kalırsa build'i durdur
         name: 'no-outgoing-links',

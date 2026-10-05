@@ -1,8 +1,8 @@
 // Garaj (Hangar): tank seçimi, ödüllü reklamla kilit açma ve 3D döndürülebilir önizleme.
 //
-// Kilit ilerlemesi yalnızca bu cihazda (localStorage) tutulur: izlenen her ödüllü reklam
-// hemen kaydedilir; yarım kalan ilerleme kaybolmaz. Reklam sistemi olmayan build'de
-// (kendi sitemiz) tüm tanklar ücretsiz açıktır.
+// Kilit ilerlemesi bu cihazda tutulur (store.js: localStorage; Playgama'da Bridge storage):
+// izlenen her ödüllü reklam hemen kaydedilir; yarım kalan ilerleme kaybolmaz. Ödüllü reklam
+// olmayan build'de / platformda (kendi sitemiz) tüm tanklar ücretsiz açıktır.
 import * as THREE from 'three';
 import { studioEnvironment } from './art.js';
 import { SKINS, SKIN_MAP, RARITY, buildTankModel, disposeModel } from './skins.js';
@@ -10,6 +10,7 @@ import { COLORS } from './config.js';
 import { ads } from './ads.js';
 import { t } from './i18n.js';
 import { audio } from './audio.js';
+import { store } from './store.js';
 
 const KEY = 'mw.garage';
 const TEAM = [COLORS.p1, COLORS.p2];
@@ -20,7 +21,7 @@ const TEAM = [COLORS.p1, COLORS.p2];
 
 function load() {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const d = JSON.parse(store.get(KEY) || '{}');
     return {
       progress: typeof d.progress === 'object' && d.progress ? d.progress : {},
       equipped: Array.isArray(d.equipped) ? d.equipped : ['standard', 'standard'],
@@ -32,12 +33,16 @@ function load() {
 
 export const inventory = {
   data: load(),
-  freeAll: !ads.enabled, // reklam yoksa her şey açık
+  freeAll: !ads.enabled, // ödüllü reklam yoksa her şey açık
+
+  // store.init() ve ads.init() sonrasında kayıtlı ilerlemeyi yeniden okur
+  reload() {
+    this.data = load();
+    this.freeAll = !ads.enabled || !ads.rewardedSupported;
+  },
 
   save() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(this.data));
-    } catch { /* depolama yok: ilerleme bu oturumda kalır */ }
+    store.set(KEY, JSON.stringify(this.data));
   },
   cost(id) {
     return SKIN_MAP[id]?.cost ?? 0;

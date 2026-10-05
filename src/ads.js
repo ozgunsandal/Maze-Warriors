@@ -1,6 +1,9 @@
-// Portal reklam katmanı: GameDistribution (gd) ve Y8 (y8).
-// Hedef portal build sırasında VITE_PORTAL ile seçilir (npm run build:gd / build:y8);
+// Portal reklam katmanı: GameDistribution (gd), Y8 (y8) ve Playgama (playgama, Bridge SDK).
+// Hedef portal build sırasında VITE_PORTAL ile seçilir (npm run build:gd / build:y8 / build:playgama);
 // her portal yalnızca kendi SDK'sını yükler. Portal yoksa (geliştirme, kendi sitemiz) reklam gösterilmez.
+//
+// Playgama farkları: oyun başında (Deploy) reklam yok, yalnızca doğal molalarda geçiş reklamı;
+// platformun ses/duraklatma istekleri dinlenir; menü hazır olunca 'game_ready' gönderilir.
 //
 // Yerleşim (GD ve Y8 inceleme kuralları):
 //  - Preroll: oynat butonunda (menüdeki "Deploy"), oyun başlamadan önce  → ads.show('start')
@@ -18,15 +21,19 @@ const PORTAL = MOCK ? 'mock' : import.meta.env.VITE_PORTAL || 'none';
 const GD_GAME_ID = 'a9b2ba3469e742449ab303618528ad39';
 const Y8_APP_ID = '6abc3421d76b3115c87f4d4a';
 const Y8_GAME_ID = '285233';
+const PLAYGAMA_BRIDGE_URL = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js';
 
 // Reklam hiç başlamazsa bu süre sonunda oyuna dönülür (ms)
 const START_TIMEOUT = 8000;
 
-let hooks = { onPause() {}, onResume() {} };
+let hooks = { onPause() {}, onResume() {}, onPlatformAudio() {}, onPlatformPause() {} };
 let adPlaying = false; // reklam ekranda (oyun durdurulmuş, ses kapalı)
 let pending = null; // bekleyen reklam isteğinin bitiş fonksiyonu
 let y8Sdk = null;
 let rewardEarned = false; // GD: SDK_REWARDED_WATCH_COMPLETE geldi mi
+let pg = null; // Playgama Bridge (başlatıldıktan sonra)
+let pgPaused = false; // platform oyunu duraklattı mı
+const pgAdListener = { interstitial: null, rewarded: null };
 
 function beginAd() {
   if (adPlaying) return;
@@ -230,6 +237,105 @@ function showRewardedY8(name) {
   });
 }
 
+// ---------- Playgama (Bridge SDK) ----------
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+async function initPlaygama() {
+  // Bridge betiği build sırasında <head>'e konur; yine de yoksa yükle
+  if (!window.bridge) {
+    await new Promise((resolve) => {
+      loadScript(PLAYGAMA_BRIDGE_URL, 'playgama-bridge');
+      const s = document.getElementById('playgama-bridge');
+      s.addEventListener('load', resolve, { once: true });
+      s.addEventListener('error', resolve, { once: true });
+      setTimeout(resolve, 8000);
+    });
+  }
+  if (!window.bridge) return null; // engellendi: reklamsız devam
+  try {
+    await withTimeout(window.bridge.initialize(), 10000);
+  } catch {
+    return null;
+  }
+  pg = window.bridge;
+  const E = pg.EVENT_NAME;
+  pg.advertisement.on(E.INTERSTITIAL_STATE_CHANGED, (state) => pgAdListener.interstitial?.(state));
+  pg.advertisement.on(E.REWARDED_STATE_CHANGED, (state) => pgAdListener.rewarded?.(state));
+  // platformun ses ve duraklatma istekleri (reklam, sekme değişimi, sistem duraklatması)
+  hooks.onPlatformAudio(pg.platform.isAudioEnabled !== false);
+  pg.platform.on(E.AUDIO_STATE_CHANGED, (enabled) => hooks.onPlatformAudio(!!enabled));
+  const setPaused = (paused) => {
+    pgPaused = !!paused;
+    hooks.onPlatformPause(pgPaused);
+  };
+  if (pg.platform.isPaused) setPaused(true);
+  pg.platform.on(E.PAUSE_STATE_CHANGED, setPaused);
+  return pg;
+}
+
+// Geçiş reklamı: yalnızca doğal molalarda (Playgama'da oyun başında reklam yok)
+function showPlaygama(type, name) {
+  if (type === 'start' || !pg?.advertisement.isInterstitialSupported) return Promise.resolve();
+  return new Promise((resolve) => {
+    const finish = () => {
+      if (pending !== finish) return;
+      pending = null;
+      pgAdListener.interstitial = null;
+      clearTimeout(timer);
+      endAd();
+      resolve();
+    };
+    pending = finish;
+    // 'failed': reklam yok ya da en az 60 sn aralık dolmadı → beklemeden devam
+    pgAdListener.interstitial = (state) => {
+      if (state === 'opened') beginAd();
+      else if (state === 'closed' || state === 'failed') finish();
+    };
+    const timer = setTimeout(() => {
+      if (!adPlaying) finish();
+    }, START_TIMEOUT);
+    try {
+      pg.advertisement.showInterstitial(name);
+    } catch {
+      finish();
+    }
+  });
+}
+
+// Ödüllü reklam: ödül yalnızca 'rewarded' durumunda (kapatınca değil)
+function showRewardedPlaygama(name) {
+  if (!pg?.advertisement.isRewardedSupported) return Promise.resolve({ granted: false, reason: 'unavailable' });
+  return new Promise((resolve) => {
+    let granted = false;
+    let opened = false;
+    const finish = () => {
+      if (pending !== finish) return;
+      pending = null;
+      pgAdListener.rewarded = null;
+      clearTimeout(timer);
+      endAd();
+      resolve({ granted, reason: granted ? null : opened ? 'dismissed' : 'unavailable' });
+    };
+    pending = finish;
+    pgAdListener.rewarded = (state) => {
+      if (state === 'opened') {
+        opened = true;
+        beginAd();
+      } else if (state === 'rewarded') granted = true;
+      else if (state === 'closed' || state === 'failed') finish();
+    };
+    const timer = setTimeout(() => {
+      if (!adPlaying) finish();
+    }, START_TIMEOUT);
+    try {
+      pg.advertisement.showRewarded(name);
+    } catch {
+      finish();
+    }
+  });
+}
+
 // ---------- geliştirme: sahte reklam ----------
 
 function showMock(kind) {
@@ -266,20 +372,38 @@ function showMock(kind) {
 
 export const ads = {
   portal: PORTAL,
-  enabled: PORTAL === 'gd' || PORTAL === 'y8' || PORTAL === 'mock',
+  enabled: PORTAL === 'gd' || PORTAL === 'y8' || PORTAL === 'playgama' || PORTAL === 'mock',
 
   get busy() {
     return pending !== null;
   },
 
+  // reklam ekranda ya da platform oyunu duraklattı: oyun döngüsü durur
   get playing() {
-    return adPlaying;
+    return adPlaying || pgPaused;
   },
 
-  init(h) {
+  // Ödüllü reklam bu platformda var mı? (yoksa Hangar tankları ücretsiz açılır)
+  get rewardedSupported() {
+    if (PORTAL === 'playgama') return !!pg?.advertisement.isRewardedSupported;
+    return this.enabled;
+  },
+
+  // SDK'yı yükler. Playgama'da Bridge başlatılana kadar bekler ve bridge'i döndürür
+  // (kayıtlar Bridge storage'dan okunacağı için oyun ondan sonra başlar). Diğerlerinde hemen döner.
+  async init(h) {
     hooks = { ...hooks, ...h };
     if (PORTAL === 'gd') initGD();
     else if (PORTAL === 'y8') initY8();
+    else if (PORTAL === 'playgama') return initPlaygama();
+    return null;
+  },
+
+  // Menü oynanabilir hale geldiğinde (ilk oynanabilir kare)
+  gameReady() {
+    try {
+      pg?.platform.sendMessage('game_ready')?.catch?.(() => {});
+    } catch { /* platform desteklemiyor */ }
   },
 
   // type: 'start' (preroll) | 'next' (midroll) | 'browse' (menüye dönüş)
@@ -288,6 +412,7 @@ export const ads = {
     if (pending) return Promise.resolve(); // önceki reklam sürerken yeni istek yok
     if (PORTAL === 'gd') return showGD();
     if (PORTAL === 'y8') return showY8(type, name);
+    if (PORTAL === 'playgama') return showPlaygama(type, name);
     if (PORTAL === 'mock') return showMock(type);
     return Promise.resolve();
   },
@@ -299,6 +424,7 @@ export const ads = {
     if (pending) return Promise.resolve({ granted: false, reason: 'unavailable' });
     if (PORTAL === 'gd') return showRewardedGD();
     if (PORTAL === 'y8') return showRewardedY8(name);
+    if (PORTAL === 'playgama') return showRewardedPlaygama(name);
     if (PORTAL === 'mock') return showMock('reward');
     return Promise.resolve({ granted: false, reason: 'unavailable' });
   },

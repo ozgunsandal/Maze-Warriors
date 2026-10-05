@@ -12,7 +12,9 @@
     "dev:y8": "vite --host --mode y8",
     "build:gd": "vite build --mode gd",
     "build:y8": "vite build --mode y8",
-    "build:all": "vite build && vite build --mode gd && vite build --mode y8"
+    "dev:playgama": "vite --host --mode playgama",
+    "build:playgama": "vite build --mode playgama",
+    "build:all": "vite build && vite build --mode gd && vite build --mode y8 && vite build --mode playgama"
   },
   "dependencies": {
     "three": "^0.186.1"

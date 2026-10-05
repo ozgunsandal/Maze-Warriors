@@ -1,8 +1,10 @@
 // Çok dilli arayüz. Varsayılan dil her zaman İngilizce (cihaz dili okunmaz);
-// kullanıcı bir dil seçerse localStorage'a kaydedilir ve sonraki açılışta o dil kullanılır.
+// kullanıcı bir dil seçerse kaydedilir (store.js) ve sonraki açılışta o dil kullanılır.
 //
 // Kullanım: t('key', { name: 'X' }) — eksik anahtar İngilizceye düşer.
 // HTML'de: data-i18n="key" (metin), data-i18n-title="key" (title + aria-label).
+
+import { store } from './store.js';
 
 export const LANGS = {
   en: { name: 'English', dir: 'ltr' },
@@ -79,6 +81,7 @@ const STR = {
     'pause.menu': 'Return to HQ',
     'toggle.sfx': 'Effects',
     'toggle.music': 'Music',
+    'toggle.sound': "Sound",
     'end.victory': 'VICTORY',
     'end.defeat': 'DEFEAT',
     'end.winner': '{name} claims victory',
@@ -174,6 +177,7 @@ const STR = {
     'pause.menu': 'Karargâha dön',
     'toggle.sfx': 'Efektler',
     'toggle.music': 'Müzik',
+    'toggle.sound': "Ses",
     'end.victory': 'ZAFER',
     'end.defeat': 'YENİLGİ',
     'end.winner': '{name} zaferi aldı',
@@ -269,6 +273,7 @@ const STR = {
     'pause.menu': 'Вернуться в штаб',
     'toggle.sfx': 'Эффекты',
     'toggle.music': 'Музыка',
+    'toggle.sound': "Звук",
     'end.victory': 'ПОБЕДА',
     'end.defeat': 'ПОРАЖЕНИЕ',
     'end.winner': '{name} одерживает победу',
@@ -364,6 +369,7 @@ const STR = {
     'pause.menu': 'العودة إلى القيادة',
     'toggle.sfx': 'المؤثرات',
     'toggle.music': 'الموسيقى',
+    'toggle.sound': "الصوت",
     'end.victory': 'نصر',
     'end.defeat': 'هزيمة',
     'end.winner': '{name} يحقق النصر',
@@ -459,6 +465,7 @@ const STR = {
     'pause.menu': 'Voltar ao QG',
     'toggle.sfx': 'Efeitos',
     'toggle.music': 'Música',
+    'toggle.sound': "Som",
     'end.victory': 'VITÓRIA',
     'end.defeat': 'DERROTA',
     'end.winner': '{name} conquista a vitória',
@@ -554,6 +561,7 @@ const STR = {
     'pause.menu': 'Zum Hauptquartier',
     'toggle.sfx': 'Effekte',
     'toggle.music': 'Musik',
+    'toggle.sound': "Ton",
     'end.victory': 'SIEG',
     'end.defeat': 'NIEDERLAGE',
     'end.winner': '{name} erringt den Sieg',
@@ -649,6 +657,7 @@ const STR = {
     'pause.menu': 'Retour au QG',
     'toggle.sfx': 'Effets',
     'toggle.music': 'Musique',
+    'toggle.sound': "Son",
     'end.victory': 'VICTOIRE',
     'end.defeat': 'DÉFAITE',
     'end.winner': '{name} remporte la victoire',
@@ -689,7 +698,7 @@ const listeners = new Set();
 
 function load() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = store.get(STORAGE_KEY);
     if (saved && LANGS[saved]) return saved;
   } catch { /* depolama yok */ }
   return DEFAULT; // cihaz dilinden bağımsız olarak İngilizce
@@ -723,7 +732,7 @@ export function applyDom(root = typeof document !== 'undefined' ? document : nul
 export function setLang(code) {
   if (!LANGS[code]) return;
   current = code;
-  try { localStorage.setItem(STORAGE_KEY, code); } catch { /* */ }
+  store.set(STORAGE_KEY, code);
   applyDom();
   for (const fn of listeners) fn(code);
 }
