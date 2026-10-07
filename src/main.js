@@ -47,7 +47,7 @@ const bridge = await ads.init({
 await store.init(bridge);
 audio.loadPrefs();
 inventory.reload();
-initLang();
+initLang(ads.platformLanguage);
 boot.set(0.55);
 
 const stage = new Stage(document.getElementById('app'));

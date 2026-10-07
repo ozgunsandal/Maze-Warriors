@@ -1,5 +1,5 @@
-// Çok dilli arayüz. Varsayılan dil her zaman İngilizce (cihaz dili okunmaz);
-// kullanıcı bir dil seçerse kaydedilir (store.js) ve sonraki açılışta o dil kullanılır.
+// Çok dilli arayüz. Açılış dili: kullanıcının kayıtlı seçimi (store.js), yoksa cihaz dili
+// (Playgama'da platformun bildirdiği dil, diğerlerinde tarayıcı dili); desteklenmiyorsa İngilizce.
 //
 // Kullanım: t('key', { name: 'X' }) — eksik anahtar İngilizceye düşer.
 // HTML'de: data-i18n="key" (metin), data-i18n-title="key" (title + aria-label).
@@ -696,12 +696,27 @@ const STR = {
 let current = DEFAULT;
 const listeners = new Set();
 
-function load() {
+// 'pt-BR' → 'pt'; desteklenmeyen dil → null
+function match(code) {
+  const base = String(code || '').toLowerCase().split(/[-_]/)[0];
+  return LANGS[base] ? base : null;
+}
+
+function deviceLangs() {
+  if (typeof navigator === 'undefined') return [];
+  return navigator.languages?.length ? navigator.languages : [navigator.language];
+}
+
+function load(platformLang) {
   try {
     const saved = store.get(STORAGE_KEY);
     if (saved && LANGS[saved]) return saved;
   } catch { /* depolama yok */ }
-  return DEFAULT; // cihaz dilinden bağımsız olarak İngilizce
+  for (const code of [platformLang, ...deviceLangs()]) {
+    const m = match(code);
+    if (m) return m;
+  }
+  return DEFAULT;
 }
 
 export function getLang() {
@@ -741,8 +756,9 @@ export function onLangChange(fn) {
   listeners.add(fn);
 }
 
-export function initLang() {
-  current = load();
+// platformLang: portalın bildirdiği oyuncu dili (Playgama: bridge.platform.language)
+export function initLang(platformLang = null) {
+  current = load(platformLang);
   applyDom();
   return current;
 }

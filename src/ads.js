@@ -400,6 +400,15 @@ export const ads = {
   },
 
   // Menü oynanabilir hale geldiğinde (ilk oynanabilir kare)
+  // Platformun bildirdiği oyuncu dili (yalnızca Playgama), yoksa null
+  get platformLanguage() {
+    try {
+      return pg?.platform.language || null;
+    } catch {
+      return null;
+    }
+  },
+
   gameReady() {
     try {
       pg?.platform.sendMessage('game_ready')?.catch?.(() => {});

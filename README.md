@@ -74,7 +74,7 @@ Playgama Bridge SDK v2 kullanılır. Bridge betiği build sırasında `index.htm
 - **Platform olayları:** `AUDIO_STATE_CHANGED` sesi kapatır/açar, `PAUSE_STATE_CHANGED` oyunu durdurur ve maç sürüyorsa ateşkes menüsünü açar.
 - **Ses düğmesi:** Ana menüde, dil düğmesinin yanında (tüm build'lerde). Sekme gizlenince ses her build'de susturulur.
 - **Geniş ekran:** Masaüstünde oyun alanı en fazla 2:1 olur; daha geniş ekranlarda iki yanda koyu boşluk kalır (yalnızca Playgama build'i).
-- **Dil:** Oyun Playgama'da da İngilizce açılır, `platform.language` kullanılmaz (bilinçli karar). Kontrol listesi cihaz dilini önerir; VK ve Yandex gibi ortak platformlar Rusça varsayılan isteyebilir.
+- **Dil:** Oyun `bridge.platform.language` ile oyuncunun dilinde açılır (desteklenmiyorsa İngilizce); oyuncunun kendi seçimi her zaman önceliklidir. Yandex ve VK'da bu Rusça demektir.
 - **Yükleme:** `dist-playgama/` içeriği zip'lenir (`index.html` zip'in kökünde). Oyun Playgama Developer panelinden yüklenir; yerelde Bridge "mock" platformda çalışır, reklamlar desteklenmez görünür ve Hangar tankları açık gelir.
 
 ### Y8 notu
@@ -85,8 +85,8 @@ Y8'de otomatik giriş (`autoLogin`) yalnızca oyunun Y8 sayfasında çalışır.
 
 Oyun İngilizce, Türkçe, Rusça, Arapça, Portekizce, Almanca ve Fransızca destekler.
 
-- Varsayılan dil her zaman İngilizcedir. Cihaz dili okunmaz.
-- Menünün sağ üstündeki dil butonundan seçilen dil `localStorage`'a (`mw.lang`) kaydedilir. Sonraki açılışlarda oyun o dille başlar.
+- Açılış dili sırasıyla: kullanıcının kayıtlı seçimi → cihaz dili (Playgama'da `bridge.platform.language`, diğer build'lerde tarayıcının dil listesi) → İngilizce. Bölge kodu yok sayılır (`pt-BR` → Portekizce). Desteklenmeyen bir cihaz dilinde oyun İngilizce açılır.
+- Menünün sağ üstündeki dil butonundan seçilen dil kaydedilir (`mw.lang`, [src/store.js](src/store.js)). Sonraki açılışlarda cihaz dili yerine o dil kullanılır.
 - Arapça sağdan sola (RTL) gösterilir. HUD, takım kartları ve mobil kontroller oyun alanına bağlı olduğu için yön değiştirmez.
 - Latin dışı alfabeler için yedek yazı tipleri kullanılır: Kiril için Russo One ve Roboto Condensed, Arapça için Lalezar ve Cairo.
 - Çeviriler [src/i18n.js](src/i18n.js) dosyasındadır. Yeni bir metin için tüm dillere aynı anahtar eklenir. `missingKeys()` eksik anahtarları listeler.
